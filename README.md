@@ -311,7 +311,7 @@ VAMBLS was designed and built by a six-member team, each owning a core area of t
 | 3 | **AI Agent Developer** | [Singari Laharika](https://github.com/Singari-Laharika) | AI chat agent and prompts |
 | 4 | **AI Memory & Intelligence Developer** | [S Bhanu Prakash](https://github.com/sbhanuprakash-sbp/) · [S Srinika Sagar](https://github.com/srinikasagar) | Hindsight memory, recall, shared solutions |
 | 5 | **Service Workflow & Testing Developer** | [Singari Laharika](https://github.com/Singari-Laharika) · [Y Naga Vinay](https://github.com/nagavinay4156-cyber) | Service pipeline, technician flow, testing |
-| 6 | **Integration, Deployment & Documentation Lead** | [Prajvitha Angelina Kotnala](https://github.com/angelinacode-29) | Integration, Render deployment, documentation |
+| 6 | **Integration, Deployment & Documentation Lead** | [Prajvita Angelina Kotnala](https://github.com/angelinacode-29) | Integration, Render deployment, documentation |
 
 ### Member profiles
 
