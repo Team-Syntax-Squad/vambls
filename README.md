@@ -389,12 +389,6 @@ Thanks to everyone who helped build VAMBLS:
 
 ---
 
-## 📄 License
-
-This project is licensed under the **MIT License**. Add a `LICENSE` file to the repo, or change this section to match your choice.
-
----
-
 <div align="center">
 
 **Made with ❤️ by Team Syntax Squad**
