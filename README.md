@@ -399,7 +399,7 @@ This project is licensed under the **MIT License**. Add a `LICENSE` file to the 
 
 **Made with ❤️ by Team Syntax Squad**
 
-Bhanu Prakash · Murali Manohar · Laharika · Srinika · Naga Vinay · Angelina
+ Vinay · Angelina · Murali Manohar · Bhanu Prakash · Laharika · Srinika 
 
 ⭐ If you like this project, give it a star!
 
