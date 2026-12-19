@@ -4586,6 +4586,120 @@ def admin_analytics(days: int = 30, refresh: int = 0, user: dict = Depends(requi
     return {**stats, **cached, "demo_on": demo_on}
 
 
+# ---------- Demo data (admin AI Analysis page: Demo ON/OFF button) ----------
+DEMO_PEOPLE = [
+    ("demo_ravi", "Ravi Kumar", "comp-ev", "Ather 450X (TS09EV1234)", [(26, "Battery drains fast", "Cell balancing and BMS reset", "Resolved", 5), (14, "Brake pads squealing", "Front pads replaced", "Resolved", 4), (3, "Battery drains fast again", "", "In Progress", None)]),
+    ("demo_sneha", "Sneha Reddy", "comp-lap", "HP Pavilion 15 (5CD1234XYZ)", [(24, "Laptop overheating and fan noise", "Thermal paste reapplied, fan cleaned", "Resolved", 5), (9, "Laptop overheating and fan noise", "Fan replaced", "Resolved", 4), (2, "Screen flickering", "", "Pending", None)]),
+    ("demo_arjun", "Arjun Mehta", "comp-net", "FiberNet ONT (FN-778812)", [(20, "Internet keeps disconnecting", "Fibre connector cleaned and re-seated", "Resolved", 4), (6, "Slow speed in evenings", "Router channel changed", "Resolved", 3)]),
+    ("demo_fatima", "Fatima Khan", "comp-lap", "Dell Inspiron 14 (DL778123)", [(18, "Battery not charging", "Charging IC replaced", "Resolved", 2), (5, "Keyboard keys not working", "", "Pending", None)]),
+    ("demo_kiran", "Kiran Rao", "comp-ev", "Hero Electric Optima (TS10HE5566)", [(11, "Scooter not starting", "Controller fuse replaced", "Resolved", 5)]),
+    ("demo_meena", "Meena Iyer", "comp-net", "Router TP-Link C6 (TP-4411)", [(8, "WiFi drops in bedroom", "Mesh extender suggested", "Resolved", 4), (1, "Internet keeps disconnecting", "", "Pending", None)]),
+]
+DEMO_FIXES = [("Laptop Care", "Laptop overheating and fan noise", "Clean the fan, reapply thermal paste, check the vents"),
+         ("Vehicle Care", "Battery drains fast", "Run a BMS reset and cell balancing before replacing the pack"),
+         ("Network Care", "Internet keeps disconnecting", "Clean and re-seat the fibre connector, then check the optical power levels")]
+DEMO_CAT = {"comp-ev": "Vehicle Care", "comp-lap": "Laptop Care", "comp-net": "Network Care"}
+_DEMO_LIKE = "username LIKE 'demo\\_%' ESCAPE '\\'"
+_demo_retained = False
+
+
+def _demo_status() -> bool:
+    conn = get_db()
+    try:
+        return conn.execute(f"SELECT COUNT(*) FROM users WHERE {_DEMO_LIKE}").fetchone()[0] > 0
+    finally:
+        conn.close()
+
+
+def _demo_wipe(conn) -> list:
+    ids = [r[0] for r in conn.execute(f"SELECT id FROM users WHERE {_DEMO_LIKE}").fetchall()]
+    sub = f"(SELECT id FROM users WHERE {_DEMO_LIKE})"
+    for tbl in ("ai_events", "chat_messages", "feedback", "complaints", "service_requests", "assets"):
+        conn.execute(f"DELETE FROM {tbl} WHERE customer_id IN {sub}")
+    conn.execute(f"DELETE FROM users WHERE {_DEMO_LIKE}")
+    conn.execute("DELETE FROM solution_candidates WHERE reviewed_by='demo' OR content_hash='demo-pending-1'")
+    conn.execute("DELETE FROM ai_insights")
+    return ids
+
+
+def _demo_on() -> int:
+    global _demo_retained
+    import random
+    from datetime import timedelta
+    random.seed(7)
+    now = datetime.now()
+
+    def ts(days_ago, hour=11):
+        return (now - timedelta(days=days_ago)).replace(hour=hour, minute=random.randint(0, 59), second=0, microsecond=0).strftime("%Y-%m-%d %H:%M:%S")
+
+    conn = get_db()
+    retain = []
+    try:
+        _demo_wipe(conn)
+        pw = hash_password("Demo@12345")
+        for n, (user, name, comp, device, history) in enumerate(DEMO_PEOPLE):
+            uid = conn.execute("INSERT INTO users (username, name, email, phone, password_hash, role, created_at, company_id) VALUES (?, ?, ?, ?, ?, 'customer', ?, ?)",
+                               (user, name, f"{user}@example.com", f"98480{10000 + n}", pw, ts(30), comp)).lastrowid
+            label = device.split(" (")[0]
+            conn.execute("INSERT INTO assets (customer_id, company_id, category, brand, model, identifier) VALUES (?, ?, ?, ?, ?, ?)",
+                         (uid, comp, DEMO_CAT[comp], label.split(" ", 1)[0], label.split(" ", 1)[-1], device.split("(")[1].rstrip(")")))
+            chats = 0
+            for i, (d, issue, fix, status, rating) in enumerate(history):
+                rid = f"SV-{uid:03d}{i:03d}ABCD"[:13]
+                conn.execute("INSERT INTO service_requests (id, customer_id, company_id, category, asset_name, stage, pipeline_stage, intake_status, confirmed_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'Received', ?, ?, ?)",
+                             (rid, uid, comp, DEMO_CAT[comp], device, 5 if status == "Resolved" else 2, "Delivered" if status == "Resolved" else "Diagnosed", ts(d), ts(d), ts(max(d - 2, 0))))
+                conn.execute("INSERT INTO complaints (id, request_id, customer_id, title, description, status, diagnosis, work_performed, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                             (f"CMP-{uid:03d}{i:02d}", rid, uid, issue, issue, status, fix, fix, ts(d), ts(max(d - 2, 0))))
+                if rating:
+                    conn.execute("INSERT INTO feedback (customer_id, customer_name, company_id, category, rating, comment, ai_analysis, created_at) VALUES (?, ?, ?, ?, ?, ?, '', ?)",
+                                 (uid, name, comp, DEMO_CAT[comp], rating, "Quick and clear communication." if rating >= 4 else "Took longer than expected, the problem came back.", ts(max(d - 2, 0))))
+                for k in range(random.randint(2, 4) + (2 if i else 0)):
+                    chats += 1
+                    hit = chats > 1 and random.random() < min(0.95, 0.45 + 0.07 * chats)
+                    t = ts(d, 10 + k)
+                    conn.execute("INSERT INTO chat_messages (customer_id, company_id, role, content, created_at) VALUES (?, ?, 'user', ?, ?)", (uid, comp, f"{issue} ({k + 1})", t))
+                    conn.execute("INSERT INTO chat_messages (customer_id, company_id, role, content, created_at) VALUES (?, ?, 'assistant', ?, ?)", (uid, comp, "Thanks, I noted that.", t))
+                    conn.execute("INSERT INTO ai_events (customer_id, company_id, category, memory_on, memories_used, hints_used, message, created_at) VALUES (?, ?, ?, 1, ?, ?, ?, ?)",
+                                 (uid, comp, DEMO_CAT[comp], random.randint(1, 3) if hit else 0, 1 if (hit and k % 2 == 0) else 0, issue, t))
+                retain.append((uid, comp, f"On {ts(d)[:10]} the customer reported '{issue}' on {device}. Outcome: {status}. {('Fix: ' + fix) if fix else ''}"))
+        for cat, issue, fix in DEMO_FIXES:
+            conn.execute("INSERT OR IGNORE INTO solution_candidates (category, issue, fix, content_hash, status, created_at, reviewed_by, reviewed_at) VALUES (?, ?, ?, ?, 'approved', ?, 'demo', ?)",
+                         (cat, issue, fix, hashlib.sha256(f"demo|{issue}".encode()).hexdigest(), ts(10), ts(9)))
+        conn.execute("INSERT OR IGNORE INTO solution_candidates (category, issue, fix, content_hash, status, created_at) VALUES ('Laptop Care', 'Battery not charging', 'Test the charger and DC jack before replacing the charging IC', 'demo-pending-1', 'pending', ?)", (ts(1),))
+        conn.commit()
+    finally:
+        conn.close()
+    if get_hs() and not _demo_retained:
+        _demo_retained = True
+        for uid, comp, text in retain:
+            hs_retain_customer(uid, comp, text, context="seeded demo history")
+        for cat, issue, fix in DEMO_FIXES:
+            hs_retain_shared(f"[{cat}] Issue: {issue} | Fix: {fix}")
+    return len(DEMO_PEOPLE)
+
+
+def _demo_off() -> int:
+    global _demo_retained
+    conn = get_db()
+    try:
+        ids = _demo_wipe(conn)
+        conn.commit()
+    finally:
+        conn.close()
+    _demo_retained = False
+    if ids and get_hs():
+        def forget():
+            for uid in ids:
+                try:
+                    hs_forget_customer(uid)
+                except Exception as e:
+                    log.warning("demo memory cleanup failed for %s: %r", uid, e)
+        _HS_RETAIN_POOL.submit(forget)
+    return len(ids)
+
+
+
+
 class DemoReq(BaseModel):
     on: bool
 
@@ -4593,8 +4707,11 @@ class DemoReq(BaseModel):
 @app.post("/api/admin/demo")
 def admin_demo_toggle(req: DemoReq, user: dict = Depends(require_role("admin"))):
     """Demo ON loads 6 demo customers with history; OFF removes them again. Real accounts are never touched."""
-    import seed_demo
-    count = seed_demo.demo_on() if req.on else seed_demo.demo_off()
+    try:
+        count = _demo_on() if req.on else _demo_off()
+    except Exception as e:
+        log.exception("Demo toggle failed")
+        raise HTTPException(500, f"Demo data failed: {type(e).__name__}: {str(e)[:200]}")
     log_security_event("ADMIN_DEMO_MODE", user["username"], "admin", "", "", f"Demo data turned {'ON' if req.on else 'OFF'} ({count} demo customers)")
     return {"ok": True, "demo_on": req.on, "customers": count}
 
