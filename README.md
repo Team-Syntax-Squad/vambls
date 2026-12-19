@@ -361,8 +361,8 @@ VAMBLS was designed and built by a six-member team, each owning a core area of t
     </td>
     <td align="center" width="200">
       <a href="https://github.com/angelinacode-29">
-        <img src="https://github.com/angelinacode-29.png" width="90" alt="Prajvitha Angelina Kotnala"/><br/>
-        <b>Prajvitha Angelina Kotnala</b>
+        <img src="https://github.com/angelinacode-29.png" width="90" alt="Prajvita Angelina Kotnala"/><br/>
+        <b>Prajvita Angelina Kotnala</b>
       </a><br/>
       Role 6<br/>
       <a href="https://github.com/angelinacode-29">GitHub</a>
