@@ -1,8 +1,10 @@
 import base64
+import gzip
 import hashlib
 import hmac
 import json
 import logging
+import math
 import os
 import re
 import secrets
@@ -1400,6 +1402,8 @@ class AssetReq(BaseModel):
     model: str
     identifier: str
     extra_info: str = ""
+    segment: str = ""   # product type from the catalog (e.g. "Laptop", "EV 2W"); empty for products typed by hand
+    variant: str = ""   # chosen configuration, e.g. "RAM 16GB · Storage 512GB"
 
 
 class ChatReq(BaseModel):
@@ -1420,11 +1424,18 @@ class AssetProposalReq(BaseModel):
     extra_info: str = ""
 
 
+class IssueIn(BaseModel):
+    title: str = ""
+    price_id: int = 0   # catalog price row picked from the list; 0 = described in the customer's own words
+
+
 class ConfirmReq(BaseModel):
     company_id: str
     category: str
     asset_name: str
-    complaints: list[str]
+    complaints: list[str] = []
+    asset_id: int = 0                # the saved product (lets the server find its price list)
+    issues: list[IssueIn] = []       # preferred over `complaints` when present
     intake_mode: str = "dropoff"  # dropoff | pickup
     service_slot: str = ""
     idempotency_key: str = ""  # optional; repeats return the original ticket
@@ -1436,6 +1447,9 @@ class TechUpdateReq(BaseModel):
     diagnosis: str = ""
     work_performed: str = ""
     parts_needed: str = ""
+    parts_cost: Optional[int] = None     # rupees the customer is asked to approve for the parts / repair
+    final_amount: Optional[int] = None   # rupees charged when the work is completed
+    price_id: int = 0                    # price-list item chosen for this issue (0 = keep as is)
 
 class WalkInRequestReq(BaseModel):
     customer_email: str
@@ -1445,6 +1459,10 @@ class WalkInRequestReq(BaseModel):
     identifier: str
     issue_title: str
     issue_description: str = ""
+    segment: str = ""
+    variant: str = ""
+    extra_info: str = ""
+    price_id: int = 0
 
 
 class VerifyReq(BaseModel):
@@ -1583,6 +1601,560 @@ migrate_accounts_per_service()
 
 
 # ---------- Public Routes ----------
+# ---------- Phase 4: product catalog, price list and cost breakdown ----------
+# Every product a customer or technician registers can be picked from this list (brand -> model -> configuration), or typed by
+# hand through "Other". The admin edits the same list and its service prices from the dashboard, and every form reads it live.
+CATALOG_SEED_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "catalog_seed.json.gz")
+CATALOG_SEGMENTS = {
+    "Laptop":    {"label": "Laptop / PC", "company": "comp-lap"},
+    "EV 2W":     {"label": "Electric scooter / bike (2-wheeler)", "company": "comp-ev"},
+    "EV 3W":     {"label": "Electric auto / cargo (3-wheeler)", "company": "comp-ev"},
+    "EV 4W":     {"label": "Electric car (4-wheeler)", "company": "comp-ev"},
+    "Petrol 2W": {"label": "Petrol bike / scooter (2-wheeler)", "company": "comp-ev"},
+    "Petrol 3W": {"label": "Petrol auto (3-wheeler)", "company": "comp-ev"},
+    "Petrol 4W": {"label": "Petrol car (4-wheeler)", "company": "comp-ev"},
+    "Network":   {"label": "Router / modem", "company": "comp-net"},
+}
+# (label as stored, short name shown to people, true = the customer picks one value)
+_PETROL_SPECS = [("Engine options", "Engine", True)]
+_EV_SPECS = [("Battery options", "Battery", True)]
+CATALOG_SPECS = {
+    "Laptop": [("RAM options", "RAM", True), ("Storage (ROM) options", "Storage", True)],
+    "EV 2W": _EV_SPECS, "EV 3W": _EV_SPECS, "EV 4W": _EV_SPECS,
+    "Petrol 2W": _PETROL_SPECS, "Petrol 3W": _PETROL_SPECS, "Petrol 4W": _PETROL_SPECS,
+    "Network": [("Type", "Type", False), ("Wi-Fi standard / speed", "Wi-Fi", False)],
+}
+MAX_MONEY = 50_000_000
+
+
+def inr(amount) -> str:
+    """₹ with Indian digit grouping: 1234567 -> ₹12,34,567."""
+    try:
+        n = int(amount)
+    except (TypeError, ValueError):
+        return "₹0"
+    s = str(abs(n))
+    if len(s) > 3:
+        head, tail = s[:-3], s[-3:]
+        s = re.sub(r"(\d)(?=(\d\d)+$)", r"\1,", head) + "," + tail
+    return ("-" if n < 0 else "") + "₹" + s
+
+
+def money_int(value, label: str, allow_none: bool = False):
+    if value is None:
+        if allow_none:
+            return None
+        raise HTTPException(400, f"{label} is required.")
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0 or value > MAX_MONEY:
+        raise HTTPException(400, f"{label} must be a whole number of rupees from 0 to {MAX_MONEY:,}.")
+    return value
+
+
+def init_catalog_tables():
+    conn = get_db()
+    try:
+        conn.executescript("""
+        CREATE TABLE IF NOT EXISTS catalog_models (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            segment TEXT NOT NULL,
+            brand TEXT NOT NULL,
+            model TEXT NOT NULL,
+            specs TEXT NOT NULL DEFAULT '{}',
+            updated_at TEXT NOT NULL DEFAULT ''
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_catalog_models ON catalog_models(segment, brand COLLATE NOCASE, model COLLATE NOCASE);
+        CREATE TABLE IF NOT EXISTS catalog_prices (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            model_id INTEGER NOT NULL,
+            issue TEXT NOT NULL,
+            service TEXT NOT NULL,
+            amount INTEGER NOT NULL,
+            updated_at TEXT NOT NULL DEFAULT ''
+        );
+        CREATE INDEX IF NOT EXISTS ix_catalog_prices_model ON catalog_prices(model_id);
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_catalog_prices ON catalog_prices(model_id, issue COLLATE NOCASE, service COLLATE NOCASE);
+        """)
+        for sql in (
+            "ALTER TABLE assets ADD COLUMN segment TEXT DEFAULT ''",
+            "ALTER TABLE assets ADD COLUMN variant TEXT DEFAULT ''",
+            "ALTER TABLE service_requests ADD COLUMN asset_id INTEGER DEFAULT 0",
+            "ALTER TABLE complaints ADD COLUMN price_id INTEGER DEFAULT 0",
+            "ALTER TABLE complaints ADD COLUMN service_name TEXT DEFAULT ''",
+            "ALTER TABLE complaints ADD COLUMN est_amount INTEGER",
+            "ALTER TABLE complaints ADD COLUMN parts_cost INTEGER",
+            "ALTER TABLE complaints ADD COLUMN final_amount INTEGER",
+        ):
+            try:
+                conn.execute(sql)
+            except sqlite3.OperationalError as e:
+                if "duplicate column" not in str(e):
+                    raise
+        conn.commit()
+        seed_catalog(conn)
+    finally:
+        conn.close()
+
+
+def seed_catalog(conn):
+    """First start only: load the supplied model and price lists. Later edits by the admin are never overwritten."""
+    if conn.execute("SELECT 1 FROM settings WHERE key='catalog_seeded'").fetchone():
+        return
+    if conn.execute("SELECT 1 FROM catalog_models LIMIT 1").fetchone():
+        conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('catalog_seeded', '1')")
+        conn.commit()
+        return
+    try:
+        plain = CATALOG_SEED_FILE[:-3] if CATALOG_SEED_FILE.endswith(".gz") else CATALOG_SEED_FILE
+        if os.path.exists(CATALOG_SEED_FILE):
+            with gzip.open(CATALOG_SEED_FILE, "rt", encoding="utf-8") as f:
+                data = json.load(f)
+        else:
+            with open(plain, "r", encoding="utf-8") as f:
+                data = json.load(f)
+    except (OSError, ValueError) as e:
+        print(f"[CATALOG] Could not read {CATALOG_SEED_FILE}: {e}. The product list stays empty until the file is available.")
+        return
+    now = _now_str()
+    n_models = n_prices = 0
+    for seg, block in (data.get("segments") or {}).items():
+        if seg not in CATALOG_SEGMENTS:
+            continue
+        ids = {}
+        for brand, model, specs in block.get("models", []):
+            cur = conn.execute("INSERT OR IGNORE INTO catalog_models (segment, brand, model, specs, updated_at) VALUES (?, ?, ?, ?, ?)",
+                               (seg, brand, model, json.dumps(specs, ensure_ascii=False), now))
+            row = conn.execute("SELECT id FROM catalog_models WHERE segment=? AND brand=? COLLATE NOCASE AND model=? COLLATE NOCASE", (seg, brand, model)).fetchone()
+            ids[(brand, model)] = row["id"]
+            n_models += cur.rowcount
+        rows = [(ids[(b, m)], i, sv, int(a), now) for b, m, i, sv, a in block.get("prices", []) if (b, m) in ids]
+        before = conn.total_changes
+        conn.executemany("INSERT OR IGNORE INTO catalog_prices (model_id, issue, service, amount, updated_at) VALUES (?, ?, ?, ?, ?)", rows)
+        n_prices += conn.total_changes - before
+    conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('catalog_seeded', '1')")
+    conn.commit()
+    print(f"[CATALOG] Loaded {n_models} models and {n_prices} service prices.")
+
+
+init_catalog_tables()
+
+
+def segments_for_company(company_id: str) -> list:
+    return [k for k, v in CATALOG_SEGMENTS.items() if v["company"] == company_id]
+
+
+def check_segment(segment: str, company_id: str) -> str:
+    seg = (segment or "").strip()
+    if not seg:
+        return ""
+    if seg not in CATALOG_SEGMENTS or CATALOG_SEGMENTS[seg]["company"] != company_id:
+        raise HTTPException(400, "That product type does not belong to this service.")
+    return seg
+
+
+def segment_json(key: str) -> dict:
+    return {"key": key, "label": CATALOG_SEGMENTS[key]["label"],
+            "specs": [{"label": l, "name": n, "pick": p} for l, n, p in CATALOG_SPECS[key]]}
+
+
+def _specs_of(row) -> dict:
+    try:
+        v = json.loads(row["specs"] or "{}")
+        return v if isinstance(v, dict) else {}
+    except ValueError:
+        return {}
+
+
+def _field(row, key, default=""):
+    return row[key] if key in row.keys() else default
+
+
+def catalog_model_for_asset(conn, asset):
+    """The catalog model that matches a saved product by segment (when known), brand and model. None for products typed by hand."""
+    if not asset:
+        return None
+    seg = _field(asset, "segment") or ""
+    segs = [seg] if seg in CATALOG_SEGMENTS else segments_for_company(_field(asset, "company_id"))
+    for s in segs:
+        row = conn.execute("SELECT * FROM catalog_models WHERE segment=? AND brand=? COLLATE NOCASE AND model=? COLLATE NOCASE",
+                           (s, (asset["brand"] or "").strip(), (asset["model"] or "").strip())).fetchone()
+        if row:
+            return row
+    return None
+
+
+def request_asset(conn, r):
+    """The saved product behind a service request (by id, or by the exact name for older requests)."""
+    aid = _field(r, "asset_id", 0) or 0
+    if aid:
+        row = conn.execute("SELECT * FROM assets WHERE id=?", (aid,)).fetchone()
+        if row:
+            return row
+    name = _field(r, "asset_name")
+    for a in conn.execute("SELECT * FROM assets WHERE customer_id=? AND company_id=?", (r["customer_id"], r["company_id"])).fetchall():
+        if f"{a['brand']} {a['model']} ({a['identifier']})" == name:
+            return a
+    return None
+
+
+def price_rows_for_model(conn, model_id: int) -> list:
+    """Price rows of one model with the label shown to people: the issue, plus the service when an issue has several."""
+    rows = [dict(r) for r in conn.execute("SELECT id, issue, service, amount FROM catalog_prices WHERE model_id=? ORDER BY id", (model_id,)).fetchall()]
+    counts = {}
+    for r in rows:
+        counts[r["issue"].lower()] = counts.get(r["issue"].lower(), 0) + 1
+    for r in rows:
+        r["label"] = f"{r['issue']} — {r['service']}" if counts[r["issue"].lower()] > 1 else r["issue"]
+    return rows
+
+
+def pick_price(conn, asset, price_id: int = 0, title: str = ""):
+    """Price-list item for a complaint: the chosen row (it must belong to this product's own model), or an exact wording match.
+    Returns {id, service, amount, title} or None, in which case the price is quoted after diagnosis."""
+    model = catalog_model_for_asset(conn, asset)
+    if not model:
+        return None
+    rows = price_rows_for_model(conn, model["id"])
+    hit = None
+    if price_id:
+        hit = next((r for r in rows if r["id"] == price_id), None)
+    elif (title or "").strip():
+        t = title.strip().lower()
+        same = [r for r in rows if r["issue"].lower() == t or r["label"].lower() == t]
+        if len(same) == 1:
+            hit = same[0]
+    if not hit:
+        return None
+    return {"id": hit["id"], "service": hit["service"], "amount": hit["amount"], "title": hit["label"]}
+
+
+def request_cost(complaints: list, delivered: bool) -> dict:
+    """What the customer pays, per issue and in total. Best known amount: final charge, else the approved/quoted price, else the list estimate."""
+    items, total, unpriced = [], 0, 0
+    for c in complaints:
+        est, quote, fin = c.get("est_amount"), c.get("parts_cost"), c.get("final_amount")
+        if fin is not None:
+            amt, kind = fin, "final"
+        elif quote is not None:
+            amt, kind = quote, "quoted"
+        elif est is not None:
+            amt, kind = est, "estimate"
+        else:
+            amt, kind = None, "pending"
+        if amt is None:
+            unpriced += 1
+        else:
+            total += amt
+        items.append({"complaint_id": c["id"], "title": c["title"], "service": c.get("service_name") or "", "status": c["status"],
+                      "kind": kind, "amount": amt, "estimate": est, "quote": quote, "final": fin})
+    return {"items": items, "total": total, "unpriced": unpriced, "is_final": bool(delivered)}
+
+
+@app.get("/api/catalog/models")
+def catalog_models(company_id: str = "", user: dict = Depends(get_current_user)):
+    """Brands and models for one service, for the product pickers. Customers get their own service; staff choose one."""
+    conn = get_db()
+    try:
+        company = customer_company(conn, user, company_id) if user["role"] == "customer" else get_company(conn, company_id)
+        segs = segments_for_company(company["id"])
+        marks = ",".join("?" for _ in segs) or "''"
+        rows = conn.execute(f"SELECT id, segment, brand, model, specs FROM catalog_models WHERE segment IN ({marks}) ORDER BY brand COLLATE NOCASE, model COLLATE NOCASE", segs).fetchall()
+        return {"company_id": company["id"], "segments": [segment_json(k) for k in segs],
+                "models": [{"id": r["id"], "segment": r["segment"], "brand": r["brand"], "model": r["model"], "specs": _specs_of(r)} for r in rows]}
+    finally:
+        conn.close()
+
+
+@app.get("/api/catalog/issues")
+def catalog_issues(asset_id: int = 0, model_id: int = 0, segment: str = "", user: dict = Depends(get_current_user)):
+    """Issues with their standard prices for one product. A product that is not in the list gets the common issues of its type, unpriced."""
+    conn = get_db()
+    try:
+        own_company = ""
+        if user["role"] == "customer":
+            own_company = (user.get("company_id") or "").strip()
+        model, seg = None, (segment or "").strip()
+        if asset_id:
+            if user["role"] == "customer":
+                asset = conn.execute("SELECT * FROM assets WHERE id=? AND customer_id=?", (asset_id, user["id"])).fetchone()
+            else:
+                asset = conn.execute("SELECT * FROM assets WHERE id=?", (asset_id,)).fetchone()
+            if not asset:
+                raise HTTPException(404, "Product not found.")
+            model = catalog_model_for_asset(conn, asset)
+            seg = model["segment"] if model else (asset["segment"] or "")
+        elif model_id:
+            model = conn.execute("SELECT * FROM catalog_models WHERE id=?", (model_id,)).fetchone()
+            if not model:
+                raise HTTPException(404, "Model not found.")
+            seg = model["segment"]
+        if seg and seg not in CATALOG_SEGMENTS:
+            raise HTTPException(400, "Unknown product type.")
+        if own_company and seg and CATALOG_SEGMENTS[seg]["company"] != own_company:
+            raise HTTPException(403, "That product type belongs to a different service.")
+        if model:
+            return {"matched": True, "model_id": model["id"], "segment": seg, "issues": price_rows_for_model(conn, model["id"])}
+        issues = []
+        if seg:
+            for r in conn.execute("SELECT MIN(p.issue) AS issue, COUNT(*) AS n FROM catalog_prices p JOIN catalog_models m ON m.id=p.model_id "
+                                  "WHERE m.segment=? GROUP BY LOWER(p.issue) ORDER BY n DESC, issue LIMIT 60", (seg,)).fetchall():
+                issues.append({"id": 0, "issue": r["issue"], "service": "", "amount": None, "label": r["issue"]})
+        return {"matched": False, "model_id": 0, "segment": seg, "issues": issues}
+    finally:
+        conn.close()
+
+
+# ----- Admin: edit the product list and the service prices -----
+class CatalogModelReq(BaseModel):
+    segment: str = ""
+    brand: str
+    model: str
+    specs: dict[str, str] = {}
+
+
+class PriceRowIn(BaseModel):
+    id: int = 0
+    issue: str
+    service: str
+    amount: int
+
+
+class PriceBatchReq(BaseModel):
+    updates: list[PriceRowIn] = []
+    adds: list[PriceRowIn] = []
+    deletes: list[int] = []
+
+
+class CopyPricesReq(BaseModel):
+    source_model_id: int
+
+
+class PriceAdjustReq(BaseModel):
+    segment: str
+    brand: str = ""
+    model_id: int = 0
+    percent: float
+
+
+def _admin_segment(segment: str) -> str:
+    if segment not in CATALOG_SEGMENTS:
+        raise HTTPException(400, "Choose a product type.")
+    return segment
+
+
+def _clean_specs(segment: str, specs: dict) -> dict:
+    out = {}
+    for label, _name, _pick in CATALOG_SPECS[segment]:
+        v = clean_text(str((specs or {}).get(label, "")), label, 200, required=False)
+        if v:
+            out[label] = v
+    return out
+
+
+def _admin_model(conn, model_id: int):
+    row = conn.execute("SELECT * FROM catalog_models WHERE id=?", (model_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, "Model not found.")
+    return row
+
+
+def _price_clean(p: PriceRowIn) -> tuple:
+    return (clean_text(p.issue, "Issue", 200), clean_text(p.service, "Service", 200), money_int(p.amount, "Amount"))
+
+
+@app.get("/api/admin/catalog/overview")
+def admin_catalog_overview(user: dict = Depends(require_role("admin"))):
+    conn = get_db()
+    try:
+        out = []
+        for key in CATALOG_SEGMENTS:
+            m = conn.execute("SELECT COUNT(*) FROM catalog_models WHERE segment=?", (key,)).fetchone()[0]
+            p = conn.execute("SELECT COUNT(*) FROM catalog_prices WHERE model_id IN (SELECT id FROM catalog_models WHERE segment=?)", (key,)).fetchone()[0]
+            out.append({**segment_json(key), "company": CATALOG_SEGMENTS[key]["company"], "models": m, "prices": p})
+        return {"segments": out}
+    finally:
+        conn.close()
+
+
+@app.get("/api/admin/catalog/models")
+def admin_catalog_models(segment: str, q: str = "", brand: str = "", limit: int = 25, offset: int = 0, user: dict = Depends(require_role("admin"))):
+    segment = _admin_segment(segment)
+    limit, offset = max(1, min(limit, 200)), max(0, offset)
+    where, args = ["m.segment=?"], [segment]
+    if brand.strip():
+        where.append("m.brand=? COLLATE NOCASE")
+        args.append(brand.strip())
+    if q.strip():
+        like = f"%{q.strip().lower()[:80]}%"
+        where.append("(LOWER(m.brand) LIKE ? OR LOWER(m.model) LIKE ?)")
+        args += [like, like]
+    conn = get_db()
+    try:
+        w = " AND ".join(where)
+        total = conn.execute(f"SELECT COUNT(*) FROM catalog_models m WHERE {w}", args).fetchone()[0]
+        rows = conn.execute(
+            f"SELECT m.id, m.brand, m.model, m.specs, (SELECT COUNT(*) FROM catalog_prices p WHERE p.model_id=m.id) AS price_count "
+            f"FROM catalog_models m WHERE {w} ORDER BY m.brand COLLATE NOCASE, m.model COLLATE NOCASE LIMIT ? OFFSET ?", (*args, limit, offset)).fetchall()
+        brands = [r[0] for r in conn.execute("SELECT DISTINCT brand FROM catalog_models WHERE segment=? ORDER BY brand COLLATE NOCASE", (segment,)).fetchall()]
+        return {"total": total, "brands": brands, "segment": segment_json(segment),
+                "models": [{"id": r["id"], "brand": r["brand"], "model": r["model"], "specs": _specs_of(r), "price_count": r["price_count"]} for r in rows]}
+    finally:
+        conn.close()
+
+
+@app.post("/api/admin/catalog/models")
+def admin_catalog_add_model(req: CatalogModelReq, request: Request, user: dict = Depends(require_role("admin"))):
+    seg = _admin_segment(req.segment)
+    brand, model = clean_text(req.brand, "Brand", 60), clean_text(req.model, "Model", 80)
+    specs = _clean_specs(seg, req.specs)
+    ip, ua = client_meta(request)
+    conn = get_db()
+    try:
+        try:
+            cur = conn.execute("INSERT INTO catalog_models (segment, brand, model, specs, updated_at) VALUES (?, ?, ?, ?, ?)",
+                               (seg, brand, model, json.dumps(specs, ensure_ascii=False), _now_str()))
+        except sqlite3.IntegrityError:
+            raise HTTPException(409, "That brand and model already exist in this list.")
+        conn.commit()
+        mid = cur.lastrowid
+    finally:
+        conn.close()
+    log_security_event("ADMIN_CATALOG_UPDATED", user["username"], "admin", ip, ua, f"Added model {brand} {model} ({seg})")
+    return {"ok": True, "id": mid}
+
+
+@app.put("/api/admin/catalog/models/{model_id}")
+def admin_catalog_update_model(model_id: int, req: CatalogModelReq, request: Request, user: dict = Depends(require_role("admin"))):
+    brand, model = clean_text(req.brand, "Brand", 60), clean_text(req.model, "Model", 80)
+    ip, ua = client_meta(request)
+    conn = get_db()
+    try:
+        row = _admin_model(conn, model_id)
+        specs = _clean_specs(row["segment"], req.specs)
+        try:
+            conn.execute("UPDATE catalog_models SET brand=?, model=?, specs=?, updated_at=? WHERE id=?", (brand, model, json.dumps(specs, ensure_ascii=False), _now_str(), model_id))
+        except sqlite3.IntegrityError:
+            raise HTTPException(409, "That brand and model already exist in this list.")
+        conn.commit()
+    finally:
+        conn.close()
+    log_security_event("ADMIN_CATALOG_UPDATED", user["username"], "admin", ip, ua, f"Edited model {brand} {model}")
+    return {"ok": True}
+
+
+@app.delete("/api/admin/catalog/models/{model_id}")
+def admin_catalog_delete_model(model_id: int, request: Request, user: dict = Depends(require_role("admin"))):
+    ip, ua = client_meta(request)
+    conn = get_db()
+    try:
+        row = _admin_model(conn, model_id)
+        conn.execute("DELETE FROM catalog_prices WHERE model_id=?", (model_id,))
+        conn.execute("DELETE FROM catalog_models WHERE id=?", (model_id,))
+        conn.commit()
+        label = f"{row['brand']} {row['model']} ({row['segment']})"
+    finally:
+        conn.close()
+    log_security_event("ADMIN_CATALOG_UPDATED", user["username"], "admin", ip, ua, f"Deleted model {label} and its prices")
+    return {"ok": True}
+
+
+@app.get("/api/admin/catalog/models/{model_id}/prices")
+def admin_catalog_prices(model_id: int, user: dict = Depends(require_role("admin"))):
+    conn = get_db()
+    try:
+        row = _admin_model(conn, model_id)
+        return {"model": {"id": row["id"], "segment": row["segment"], "brand": row["brand"], "model": row["model"]},
+                "prices": [{"id": r["id"], "issue": r["issue"], "service": r["service"], "amount": r["amount"]} for r in price_rows_for_model(conn, model_id)]}
+    finally:
+        conn.close()
+
+
+@app.post("/api/admin/catalog/models/{model_id}/prices")
+def admin_catalog_save_prices(model_id: int, req: PriceBatchReq, request: Request, user: dict = Depends(require_role("admin"))):
+    """Saves every edit, new row and removal of one model's price table together, or none of them."""
+    if len(req.updates) + len(req.adds) + len(req.deletes) > 400:
+        raise HTTPException(400, "Too many changes at once. Save in smaller steps.")
+    updates = [(p.id, *_price_clean(p)) for p in req.updates]
+    adds = [_price_clean(p) for p in req.adds]
+    ip, ua = client_meta(request)
+    now = _now_str()
+    conn = get_db()
+    try:
+        row = _admin_model(conn, model_id)
+        mine = {r[0] for r in conn.execute("SELECT id FROM catalog_prices WHERE model_id=?", (model_id,)).fetchall()}
+        if any(i not in mine for i, *_ in updates) or any(i not in mine for i in req.deletes):
+            raise HTTPException(404, "One of these price rows no longer exists. Reload the list and try again.")
+        try:
+            for i in set(req.deletes):
+                conn.execute("DELETE FROM catalog_prices WHERE id=? AND model_id=?", (i, model_id))
+            for i, issue, service, amount in updates:
+                if i in req.deletes:
+                    continue
+                conn.execute("UPDATE catalog_prices SET issue=?, service=?, amount=?, updated_at=? WHERE id=? AND model_id=?", (issue, service, amount, now, i, model_id))
+            for issue, service, amount in adds:
+                conn.execute("INSERT INTO catalog_prices (model_id, issue, service, amount, updated_at) VALUES (?, ?, ?, ?, ?)", (model_id, issue, service, amount, now))
+        except sqlite3.IntegrityError:
+            conn.rollback()
+            raise HTTPException(409, "Two rows have the same issue and service. Change one of them.")
+        conn.commit()
+        detail = f"Prices of {row['brand']} {row['model']}: {len(updates)} edited, {len(adds)} added, {len(set(req.deletes))} removed"
+    finally:
+        conn.close()
+    log_security_event("ADMIN_CATALOG_UPDATED", user["username"], "admin", ip, ua, detail)
+    return {"ok": True}
+
+
+@app.post("/api/admin/catalog/models/{model_id}/copy-prices")
+def admin_catalog_copy_prices(model_id: int, req: CopyPricesReq, request: Request, user: dict = Depends(require_role("admin"))):
+    """Adds the price rows of another model that this one does not have yet (handy for a newly added model)."""
+    ip, ua = client_meta(request)
+    conn = get_db()
+    try:
+        target, source = _admin_model(conn, model_id), _admin_model(conn, req.source_model_id)
+        if target["id"] == source["id"]:
+            raise HTTPException(400, "Choose a different model to copy from.")
+        before = conn.total_changes
+        conn.execute("INSERT OR IGNORE INTO catalog_prices (model_id, issue, service, amount, updated_at) "
+                     "SELECT ?, issue, service, amount, ? FROM catalog_prices WHERE model_id=? ORDER BY id", (model_id, _now_str(), source["id"]))
+        added = conn.total_changes - before
+        conn.commit()
+        detail = f"Copied {added} price rows from {source['brand']} {source['model']} to {target['brand']} {target['model']}"
+    finally:
+        conn.close()
+    log_security_event("ADMIN_CATALOG_UPDATED", user["username"], "admin", ip, ua, detail)
+    return {"ok": True, "added": added}
+
+
+@app.post("/api/admin/catalog/prices/adjust")
+def admin_catalog_adjust(req: PriceAdjustReq, request: Request, user: dict = Depends(require_role("admin"))):
+    """Raise or lower every price of a type, a brand or one model by a percentage."""
+    seg = _admin_segment(req.segment)
+    if not math.isfinite(req.percent) or req.percent < -90 or req.percent > 500 or req.percent == 0:
+        raise HTTPException(400, "Enter a percentage between -90 and 500 (not 0).")
+    where, args = ["segment=?"], [seg]
+    if req.model_id:
+        where.append("id=?")
+        args.append(req.model_id)
+    if req.brand.strip():
+        where.append("brand=? COLLATE NOCASE")
+        args.append(req.brand.strip())
+    ip, ua = client_meta(request)
+    conn = get_db()
+    try:
+        ids = [r[0] for r in conn.execute(f"SELECT id FROM catalog_models WHERE {' AND '.join(where)}", args).fetchall()]
+        if not ids:
+            raise HTTPException(404, "No models match that selection.")
+        marks = ",".join("?" for _ in ids)
+        before = conn.total_changes
+        conn.execute(f"UPDATE catalog_prices SET amount=MIN(?, MAX(0, CAST(ROUND(amount * (1 + ? / 100.0)) AS INTEGER))), updated_at=? WHERE model_id IN ({marks})",
+                     (MAX_MONEY, req.percent, _now_str(), *ids))
+        changed = conn.total_changes - before
+        conn.commit()
+    finally:
+        conn.close()
+    log_security_event("ADMIN_CATALOG_UPDATED", user["username"], "admin", ip, ua, f"Changed {changed} prices in {seg} by {req.percent:+g}%")
+    return {"ok": True, "changed": changed}
+
+
 @app.get("/")
 def serve_home():
     return FileResponse("index.html", headers={"Cache-Control": "no-store"})
@@ -2043,6 +2615,7 @@ def get_dashboard(company_id: str = "", user: dict = Depends(require_role("custo
     for r in reqs:
         comps = [dict(c) for c in conn.execute("SELECT * FROM complaints WHERE request_id=?", (r["id"],)).fetchall()]
         r["complaints"] = comps
+        r["cost"] = request_cost(comps, r["pipeline_stage"] == "Delivered")
         done = sum(1 for c in comps if c["status"] == "Resolved")
         r["progress"] = int((done / len(comps)) * 100) if comps else 0
         r["timeline"] = [dict(t) for t in conn.execute("SELECT * FROM status_history WHERE request_id=? ORDER BY id ASC", (r["id"],)).fetchall()]
@@ -2109,12 +2682,14 @@ def get_dashboard(company_id: str = "", user: dict = Depends(require_role("custo
 @app.post("/api/assets")
 def add_asset(req: AssetReq, user: dict = Depends(require_role("customer"))):
     brand = clean_text(req.brand, "Brand", 60)
-    model = clean_text(req.model, "Model", 60)
+    model = clean_text(req.model, "Model", 80)
     identifier = clean_text(req.identifier, "Identifier / serial", 80)
     extra = clean_text(req.extra_info, "Extra info", 300, required=False)
+    variant = clean_text(req.variant, "Configuration", 200, required=False)
     conn = get_db()
     try:
         company = customer_company(conn, user, req.company_id)  # B12/isolation: only this account's own service
+        segment = check_segment(req.segment, company["id"])
         count = conn.execute("SELECT COUNT(*) AS n FROM assets WHERE customer_id=?", (user["id"],)).fetchone()["n"]
         if count >= MAX_ASSETS_PER_CUSTOMER:
             raise HTTPException(400, f"You can save at most {MAX_ASSETS_PER_CUSTOMER} assets.")
@@ -2125,8 +2700,8 @@ def add_asset(req: AssetReq, user: dict = Depends(require_role("customer"))):
         if dup:
             raise HTTPException(409, "You already saved an asset with this identifier.")
         cur = conn.execute(
-            "INSERT INTO assets (customer_id, company_id, category, brand, model, identifier, extra_info) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (user["id"], company["id"], company["category"], brand, model, identifier, extra),
+            "INSERT INTO assets (customer_id, company_id, category, brand, model, identifier, extra_info, segment, variant) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (user["id"], company["id"], company["category"], brand, model, identifier, extra, segment, variant),
         )
         conn.commit()
         asset_id = cur.lastrowid
@@ -2140,19 +2715,25 @@ class AssetUpdateReq(BaseModel):
     model: str
     identifier: str
     extra_info: str = ""
+    segment: str = ""
+    variant: str = ""
 
 
 @app.put("/api/assets/{asset_id}")
 def update_asset(asset_id: int, req: AssetUpdateReq, user: dict = Depends(require_role("customer"))):
     brand = clean_text(req.brand, "Brand", 60)
-    model = clean_text(req.model, "Model", 60)
+    model = clean_text(req.model, "Model", 80)
     identifier = clean_text(req.identifier, "Identifier / serial", 80)
     extra = clean_text(req.extra_info, "Extra info", 300, required=False)
+    variant = clean_text(req.variant, "Configuration", 200, required=False)
     conn = get_db()
     try:
-        asset = conn.execute("SELECT id, company_id FROM assets WHERE id=? AND customer_id=?", (asset_id, user["id"])).fetchone()
+        asset = conn.execute("SELECT id, company_id, segment, variant FROM assets WHERE id=? AND customer_id=?", (asset_id, user["id"])).fetchone()
         if not asset:
             raise HTTPException(404, "Asset not found.")
+        segment = check_segment(req.segment, asset["company_id"]) if req.segment else (asset["segment"] or "")
+        if not req.segment:
+            variant = asset["variant"] or ""
         dup = conn.execute(
             "SELECT id FROM assets WHERE customer_id=? AND company_id=? AND LOWER(identifier)=LOWER(?) AND id<>?",
             (user["id"], asset["company_id"], identifier, asset_id),
@@ -2160,8 +2741,8 @@ def update_asset(asset_id: int, req: AssetUpdateReq, user: dict = Depends(requir
         if dup:
             raise HTTPException(409, "You already saved an asset with this identifier.")
         conn.execute(
-            "UPDATE assets SET brand=?, model=?, identifier=?, extra_info=? WHERE id=? AND customer_id=?",
-            (brand, model, identifier, extra, asset_id, user["id"]),
+            "UPDATE assets SET brand=?, model=?, identifier=?, extra_info=?, segment=?, variant=? WHERE id=? AND customer_id=?",
+            (brand, model, identifier, extra, segment, variant, asset_id, user["id"]),
         )
         conn.commit()
     finally:
@@ -2609,7 +3190,7 @@ def ai_asset_confirm(req: AssetProposalReq, user: dict = Depends(require_role("c
     if action not in ("update", "create"):
         raise HTTPException(400, "Unknown action.")
     brand = clean_text(req.brand, "Brand", 60, required=(action == "create"))
-    model = clean_text(req.model, "Model", 60, required=(action == "create"))
+    model = clean_text(req.model, "Model", 80, required=(action == "create"))
     ident = clean_text(req.identifier, "Identifier / serial", 80, required=(action == "create"))
     extra = clean_text(req.extra_info, "Extra info", 300, required=False)
     conn = get_db()
@@ -2659,10 +3240,13 @@ def create_walk_in_request(req: WalkInRequestReq, user: dict = Depends(require_r
     identifier = clean_text(req.identifier, "Serial / registration / account ID", 100)
     title = clean_text(req.issue_title, "Issue title", 200)
     description = clean_text(req.issue_description or title, "Issue description", 1000)
+    variant = clean_text(req.variant, "Configuration", 200, required=False)
+    extra = clean_text(req.extra_info, "Extra info", 300, required=False)
     now = _now_str()
     conn = get_db()
     try:
         company = get_company(conn, req.company_id)
+        segment = check_segment(req.segment, company["id"])
         customer = conn.execute("SELECT id FROM users WHERE email=? AND role='customer' AND company_id=?", (email, company["id"])).fetchone()
         if not customer:
             raise HTTPException(404, f"No customer account found for that email in {company['name']}. Ask the customer to register in this service first.")
@@ -2670,47 +3254,45 @@ def create_walk_in_request(req: WalkInRequestReq, user: dict = Depends(require_r
         asset = conn.execute("SELECT id FROM assets WHERE customer_id=? AND company_id=? AND identifier=?", (uid, company["id"], identifier)).fetchone()
         if asset:
             asset_id = asset["id"]
-            conn.execute("UPDATE assets SET brand=?, model=? WHERE id=?", (brand, model, asset_id))
+            conn.execute("UPDATE assets SET brand=?, model=?, segment=CASE WHEN ?<>'' THEN ? ELSE segment END, variant=CASE WHEN ?<>'' THEN ? ELSE variant END WHERE id=?",
+                         (brand, model, segment, segment, variant, variant, asset_id))
         else:
-            cur = conn.execute("INSERT INTO assets (customer_id, company_id, category, brand, model, identifier, extra_info) VALUES (?, ?, ?, ?, ?, ?, '')",
-                               (uid, company["id"], company["category"], brand, model, identifier))
+            cur = conn.execute("INSERT INTO assets (customer_id, company_id, category, brand, model, identifier, extra_info, segment, variant) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                               (uid, company["id"], company["category"], brand, model, identifier, extra, segment, variant))
             asset_id = cur.lastrowid
+        asset_row = conn.execute("SELECT * FROM assets WHERE id=?", (asset_id,)).fetchone()
+        price = pick_price(conn, asset_row, req.price_id, title)
+        if price:
+            title = price["title"]
         asset_name = f"{brand} {model} ({identifier})"
         request_id = new_id(conn, "service_requests", "SV")
         owner = user["id"] if user["role"] == "technician" else 0
-        conn.execute("INSERT INTO service_requests (id, customer_id, company_id, category, asset_name, stage, pipeline_stage, intake_mode, intake_status, received_by, confirmed_at, confirmed_by, assigned_to, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, 'Received', 'dropoff', 'Received', ?, ?, ?, ?, ?, ?)",
-                     (request_id, uid, company["id"], company["category"], asset_name, user.get("name", "Service centre"), now, user.get("name", "Service centre"), owner, now, now))
+        conn.execute("INSERT INTO service_requests (id, customer_id, company_id, category, asset_name, asset_id, stage, pipeline_stage, intake_mode, intake_status, received_by, confirmed_at, confirmed_by, assigned_to, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 1, 'Received', 'dropoff', 'Received', ?, ?, ?, ?, ?, ?)",
+                     (request_id, uid, company["id"], company["category"], asset_name, asset_id, user.get("name", "Service centre"), now, user.get("name", "Service centre"), owner, now, now))
         conn.execute("INSERT INTO status_history (request_id, stage_label, note, created_at) VALUES (?, 'Received', ?, ?)",
                      (request_id, f"Walk-in product received and registered by {user.get('name', 'service centre')}.", now))
         conn.execute("INSERT INTO status_history (request_id, stage_label, note, created_at) VALUES (?, 'Request Confirmed', ?, ?)",
                      (request_id, f"Service centre ({user.get('name', 'technician')}) opened and confirmed this service.", now))
         complaint_id = new_id(conn, "complaints", "CMP")
-        conn.execute("INSERT INTO complaints (id, request_id, customer_id, title, description, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'Pending', ?, ?)",
-                     (complaint_id, request_id, uid, title, description, now, now))
-        notify(conn, uid, f"Service centre registered {request_id}. Complaint ID: {complaint_id}. Product received.", now)
+        conn.execute("INSERT INTO complaints (id, request_id, customer_id, title, description, status, price_id, service_name, est_amount, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'Pending', ?, ?, ?, ?, ?)",
+                     (complaint_id, request_id, uid, title, description, price["id"] if price else 0, price["service"] if price else "", price["amount"] if price else None, now, now))
+        est = f" Estimated price: {inr(price['amount'])} ({price['service']})." if price else ""
+        notify(conn, uid, f"Service centre registered {request_id}. Complaint ID: {complaint_id}. Product received.{est}", now)
         conn.commit()
     finally:
         conn.close()
     hs_retain_customer(uid, company["id"], f"Walk-in service request {request_id}: {asset_name}; {title}")
-    return {"ok": True, "request_id": request_id, "complaint_id": complaint_id, "asset_id": asset_id, "pipeline_stage": "Received"}
+    return {"ok": True, "request_id": request_id, "complaint_id": complaint_id, "asset_id": asset_id, "pipeline_stage": "Received",
+            "estimate": price["amount"] if price else None}
 
 
 @app.post("/api/requests/confirm")
 def confirm_request(req: ConfirmReq, user: dict = Depends(require_role("customer"))):
     uid = user["id"]
-    if len(req.complaints) > 30:
+    raw_items = [(i.title, i.price_id) for i in req.issues] if req.issues else [(t, 0) for t in req.complaints]
+    if len(raw_items) > 30:
         raise HTTPException(400, f"At most {MAX_COMPLAINTS_PER_REQUEST} complaints per request.")
-    asset_name = clean_text(req.asset_name, "Asset name", 120)
-    titles, seen = [], set()
-    for raw in req.complaints:
-        t = clean_text(raw, "Complaint", 200, required=False)
-        if t and t.lower() not in seen:  # blanks and duplicates are dropped
-            seen.add(t.lower())
-            titles.append(t)
-    if not titles:
-        raise HTTPException(400, "Add at least one complaint.")
-    if len(titles) > MAX_COMPLAINTS_PER_REQUEST:
-        raise HTTPException(400, f"At most {MAX_COMPLAINTS_PER_REQUEST} complaints per request.")
+    asset_name = clean_text(req.asset_name, "Asset name", 200)
     idem = (req.idempotency_key or "").strip()
     if idem and not IDEMPOTENCY_KEY_RE.fullmatch(idem):
         raise HTTPException(400, "Invalid idempotency key.")
@@ -2724,8 +3306,33 @@ def confirm_request(req: ConfirmReq, user: dict = Depends(require_role("customer
     conn = get_db()
     try:
         company = customer_company(conn, user, req.company_id)  # B5: the category always comes from the company
+        # The saved product: by id when the page sent it, otherwise by the exact name the page shows (older callers).
+        asset = None
+        if req.asset_id:
+            asset = conn.execute("SELECT * FROM assets WHERE id=? AND customer_id=? AND company_id=?", (req.asset_id, uid, company["id"])).fetchone()
+            if not asset:
+                raise HTTPException(404, "Product not found. Choose one of your saved products.")
+        else:
+            for a in conn.execute("SELECT * FROM assets WHERE customer_id=? AND company_id=?", (uid, company["id"])).fetchall():
+                if f"{a['brand']} {a['model']} ({a['identifier']})" == asset_name:
+                    asset = a
+                    break
+        entries, seen = [], set()
+        for raw_title, price_id in raw_items:
+            t = clean_text(raw_title, "Complaint", 200, required=False)
+            price = pick_price(conn, asset, price_id, t) if asset else None
+            if price:
+                t = price["title"]
+            if t and t.lower() not in seen:  # blanks and duplicates are dropped
+                seen.add(t.lower())
+                entries.append((t, price))
+        if not entries:
+            raise HTTPException(400, "Add at least one complaint.")
+        if len(entries) > MAX_COMPLAINTS_PER_REQUEST:
+            raise HTTPException(400, f"At most {MAX_COMPLAINTS_PER_REQUEST} complaints per request.")
+        titles = [t for t, _ in entries]
         # B8: same key (or, without a key, identical content within 60 s) returns the original ticket.
-        fingerprint = hashlib.sha256(json.dumps([company["id"], asset_name.lower(), sorted(t.lower() for t in titles), intake_mode, service_slot]).encode()).hexdigest()
+        fingerprint = hashlib.sha256(json.dumps([company["id"], asset_name.lower(), sorted((t.lower(), p["id"] if p else 0) for t, p in entries), intake_mode, service_slot]).encode()).hexdigest()
         key = idem or f"auto:{fingerprint}"
         conn.execute("DELETE FROM idempotency_keys WHERE created_at<?", (now_ts - 86400,))
         prev = conn.execute("SELECT response, created_at, auto FROM idempotency_keys WHERE customer_id=? AND key=?", (uid, key)).fetchone()
@@ -2740,19 +3347,22 @@ def confirm_request(req: ConfirmReq, user: dict = Depends(require_role("customer
 
         req_id = new_id(conn, "service_requests", "SV")
         conn.execute(
-            "INSERT INTO service_requests (id, customer_id, company_id, category, asset_name, stage, pipeline_stage, intake_mode, service_slot, intake_status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, 'Received', ?, ?, ?, ?, ?)",
-            (req_id, uid, company["id"], company["category"], asset_name, intake_mode, service_slot, "Pickup Requested" if intake_mode == "pickup" else "Awaiting Drop-off", now, now),
+            "INSERT INTO service_requests (id, customer_id, company_id, category, asset_name, asset_id, stage, pipeline_stage, intake_mode, service_slot, intake_status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 1, 'Received', ?, ?, ?, ?, ?)",
+            (req_id, uid, company["id"], company["category"], asset_name, asset["id"] if asset else 0, intake_mode, service_slot, "Pickup Requested" if intake_mode == "pickup" else "Awaiting Drop-off", now, now),
         )
+        priced = [p["amount"] for _, p in entries if p]
+        est_note = f" Estimated total from the price list: {inr(sum(priced))}" + (" (some items will be quoted after diagnosis)." if len(priced) < len(entries) else ".") if priced else ""
         intake_note = "Company pickup requested" if intake_mode == "pickup" else "Customer will drop off at service centre"
-        conn.execute("INSERT INTO status_history (request_id, stage_label, note, created_at) VALUES (?, ?, ?, ?)", (req_id, "Request Logged", f"{len(titles)} complaint(s) for {asset_name}. {intake_note}", now))
+        conn.execute("INSERT INTO status_history (request_id, stage_label, note, created_at) VALUES (?, ?, ?, ?)", (req_id, "Request Logged", f"{len(titles)} complaint(s) for {asset_name}. {intake_note}.{est_note}", now))
         comp_ids = []
-        for title in titles:
+        for title, price in entries:
             cid = new_id(conn, "complaints", "CMP")
             comp_ids.append(cid)
-            conn.execute("INSERT INTO complaints (id, request_id, customer_id, title, description, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'Pending', ?, ?)", (cid, req_id, uid, title, title, now, now))
-        notify(conn, uid, f"Registered {req_id} with {len(comp_ids)} complaint IDs. Waiting for the service centre to confirm it.", now)
+            conn.execute("INSERT INTO complaints (id, request_id, customer_id, title, description, status, price_id, service_name, est_amount, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'Pending', ?, ?, ?, ?, ?)",
+                         (cid, req_id, uid, title, title, price["id"] if price else 0, price["service"] if price else "", price["amount"] if price else None, now, now))
+        notify(conn, uid, f"Registered {req_id} with {len(comp_ids)} complaint IDs. Waiting for the service centre to confirm it.{est_note}", now)
         notify_technicians(conn, f"New service request {req_id} from {user.get('name', 'a customer')} ({asset_name}, {len(comp_ids)} issue(s)) is waiting for your confirmation.", now)
-        out = {"request_id": req_id, "complaint_ids": comp_ids}
+        out = {"request_id": req_id, "complaint_ids": comp_ids, "estimate_total": sum(priced) if priced else None}
         conn.execute(
             "INSERT INTO idempotency_keys (customer_id, key, response, created_at, auto) VALUES (?, ?, ?, ?, ?)",
             (uid, key, json.dumps(out), now_ts, 0 if idem else 1),
@@ -2798,6 +3408,8 @@ def customer_verify(req: VerifyReq, user: dict = Depends(require_role("customer"
             "INSERT INTO status_history (request_id, complaint_id, stage_label, note, created_at) VALUES (?, ?, ?, ?, ?)",
             (comp["request_id"], req.complaint_id, f"Customer {new_status}", comp["title"], now),
         )
+        if not req.confirmed:
+            conn.execute("UPDATE complaints SET final_amount=NULL WHERE id=?", (req.complaint_id,))   # not final any more; the technician sets it again
         auto_stage(conn, comp["request_id"], now, f"customer {new_status.lower()} {req.complaint_id}")  # B9: also bumps updated_at
         _rq = conn.execute("SELECT company_id FROM service_requests WHERE id=?", (comp["request_id"],)).fetchone()
         verify_company = _rq["company_id"] if _rq else "general"
@@ -2838,7 +3450,7 @@ def customer_parts_decision(req: PartsDecisionReq, user: dict = Depends(require_
             conn.rollback()
             raise HTTPException(409, "This issue was just updated. Please refresh.")
         conn.execute("INSERT INTO status_history (request_id, complaint_id, stage_label, note, created_at) VALUES (?, ?, ?, ?, ?)",
-                     (comp["request_id"], req.complaint_id, f"Parts {new_state.lower()}", f"{comp['title']} — {comp['parts_needed'] or 'replacement parts'}", now))
+                     (comp["request_id"], req.complaint_id, f"Parts {new_state.lower()}", f"{comp['title']} — {comp['parts_needed'] or 'replacement parts'}" + (f" ({inr(comp['parts_cost'])})" if comp["parts_cost"] is not None else ""), now))
         conn.execute("UPDATE service_requests SET updated_at=? WHERE id=?", (now, comp["request_id"]))
         notify_request_techs(conn, comp["request_id"],
                              f"{comp['request_id']} / {req.complaint_id}: the customer {'approved' if req.approve else 'declined'} the replacement parts."
@@ -3001,6 +3613,10 @@ def tech_queue(category: str = "All", mine: bool = False, user: dict = Depends(r
         tech = conn.execute("SELECT name FROM users WHERE id=?", (r.get("assigned_to") or 0,)).fetchone()
         r["assigned_to_name"] = tech["name"] if tech else ""
         r["complaints"] = [dict(c) for c in conn.execute("SELECT * FROM complaints WHERE request_id=?", (r["id"],)).fetchall()]
+        r["cost"] = request_cost(r["complaints"], r["pipeline_stage"] == "Delivered")
+        a_row = request_asset(conn, r)
+        r["asset_id"] = a_row["id"] if a_row else 0
+        r["catalog_ready"] = bool(a_row and catalog_model_for_asset(conn, a_row))
         r["prev_unresolved"] = [
             row["title"] for row in conn.execute(
                 "SELECT title FROM complaints WHERE customer_id=? AND request_id!=? AND status IN ('Reopened','Could Not Fix')",
@@ -3039,7 +3655,7 @@ def tech_update(req: TechUpdateReq, user: dict = Depends(require_role("technicia
         comp = conn.execute("SELECT * FROM complaints WHERE id=?", (req.complaint_id,)).fetchone()
         if not comp:
             raise HTTPException(404, "Complaint not found.")
-        request_row = conn.execute("SELECT id, assigned_to, company_id, category, confirmed_at, intake_status, pipeline_stage, auto_approve_parts FROM service_requests WHERE id=?", (comp["request_id"],)).fetchone()
+        request_row = conn.execute("SELECT id, customer_id, asset_name, asset_id, assigned_to, company_id, category, confirmed_at, intake_status, pipeline_stage, auto_approve_parts FROM service_requests WHERE id=?", (comp["request_id"],)).fetchone()
         if not request_row:
             raise HTTPException(404, "Service request not found.")
         _check_assignment(request_row, user)
@@ -3056,6 +3672,20 @@ def tech_update(req: TechUpdateReq, user: dict = Depends(require_role("technicia
         old_work, old_parts = comp["work_performed"] or "", comp["parts_needed"] or ""
         diagnosis = diagnosis_in or comp["diagnosis"] or ""
         approval = comp["parts_approval"] or ""
+
+        # Prices: the catalog item (if the technician re-picked one), the quote for approval and the final charge.
+        price_id, service_name, est = comp["price_id"] or 0, comp["service_name"] or "", comp["est_amount"]
+        parts_cost, final_amount = comp["parts_cost"], comp["final_amount"]
+        picked = None
+        if req.price_id:
+            picked = pick_price(conn, request_asset(conn, request_row), req.price_id, "")
+            if not picked:
+                raise HTTPException(400, "That price-list item does not belong to this product.")
+            if picked["id"] != price_id and approval == "Approved" and req.status != "Needs Parts":
+                raise HTTPException(409, "The customer already approved the parts price. Revise the parts list first if the price item must change.")
+            price_id, service_name, est = picked["id"], picked["service"], picked["amount"]
+        in_parts = money_int(req.parts_cost, "Parts price", allow_none=True)
+        in_final = money_int(req.final_amount, "Final charge", allow_none=True)
         if req.status == "Needs Parts":
             if parts_in:
                 parts, work = parts_in, (work_in or old_work)
@@ -3065,6 +3695,13 @@ def tech_update(req: TechUpdateReq, user: dict = Depends(require_role("technicia
                 parts, work = old_parts, old_work
             if not parts:
                 raise HTTPException(400, "List the parts that are needed. The customer must approve them before repair starts.")
+            if in_parts is not None:
+                parts_cost = in_parts
+            elif picked is not None or parts_cost is None:
+                parts_cost = est
+            if parts_cost is None:
+                raise HTTPException(400, "Enter the price of the parts / repair so the customer can approve it.")
+            final_amount = None
             approval = "Approved" if request_row["auto_approve_parts"] else "Pending"
         else:
             parts, work = old_parts, (work_in or old_work)
@@ -3075,14 +3712,32 @@ def tech_update(req: TechUpdateReq, user: dict = Depends(require_role("technicia
                     raise HTTPException(400, "Enter a diagnosis or the reason this could not be fixed.")
                 if approval != "Approved":
                     approval = ""
+            if req.status in ("Verification Pending", "Could Not Fix"):
+                if in_final is not None:
+                    final_amount = in_final
+                elif req.status == "Could Not Fix":
+                    final_amount = 0                                   # nothing is charged unless the technician says so
+                else:
+                    final_amount = parts_cost if parts_cost is not None else est
+                if final_amount is None:
+                    raise HTTPException(400, "Enter the final charge for this repair.")
+                if approval == "Approved" and parts_cost is not None and final_amount > parts_cost:
+                    raise HTTPException(400, f"The final charge cannot be more than the {inr(parts_cost)} the customer approved. To charge more, revise the parts list so the customer can approve the new price.")
+            else:
+                final_amount = None                                    # work is still going on, so no final charge yet
         cur = conn.execute(
-            "UPDATE complaints SET status=?, diagnosis=?, work_performed=?, parts_needed=?, parts_approval=?, updated_at=? WHERE id=? AND status=?",
-            (req.status, diagnosis, work, parts, approval, now, req.complaint_id, comp["status"]),
+            "UPDATE complaints SET status=?, diagnosis=?, work_performed=?, parts_needed=?, parts_approval=?, price_id=?, service_name=?, est_amount=?, parts_cost=?, final_amount=?, updated_at=? WHERE id=? AND status=?",
+            (req.status, diagnosis, work, parts, approval, price_id, service_name, est, parts_cost, final_amount, now, req.complaint_id, comp["status"]),
         )
         if cur.rowcount != 1:
             conn.rollback()
             raise HTTPException(409, "This complaint was just updated. Please refresh.")
-        detail = f"parts needed: {parts}" if req.status == "Needs Parts" else (work or diagnosis)
+        if req.status == "Needs Parts":
+            detail = f"parts needed: {parts} (price {inr(parts_cost)})"
+        elif req.status in ("Verification Pending", "Could Not Fix") and final_amount is not None:
+            detail = f"{work or diagnosis} (charge {inr(final_amount)})".strip()
+        else:
+            detail = work or diagnosis
         conn.execute(
             "INSERT INTO status_history (request_id, complaint_id, stage_label, note, created_at) VALUES (?, ?, ?, ?, ?)",
             (comp["request_id"], req.complaint_id, f"Tech: {req.status}", f"{comp['title']} — {detail}".rstrip(" —"), now),
@@ -3093,16 +3748,18 @@ def tech_update(req: TechUpdateReq, user: dict = Depends(require_role("technicia
         elif req.status == "In Repair":
             msg = f"{label}: repair has started."
         elif req.status == "Needs Parts" and approval == "Pending":
-            msg = f"{label} needs replacement parts: {parts}. Please approve or decline in Service Tracker so the repair can continue."
+            msg = f"{label} needs replacement parts: {parts}. Price: {inr(parts_cost)}. Please approve or decline in Service Tracker so the repair can continue."
         elif req.status == "Needs Parts":
-            msg = f"{label} needs replacement parts: {parts}. Auto-approve is on, so repair will continue."
+            msg = f"{label} needs replacement parts: {parts}. Price: {inr(parts_cost)}. Auto-approve is on, so repair will continue."
+        elif req.status == "Verification Pending":
+            msg = f"{label} is completed. Charge for this repair: {inr(final_amount)}. Please verify it in Service Tracker."
         else:
             msg = f"{label} updated to: {req.status}"
         notify(conn, comp["customer_id"], msg, now)
         if req.status == "Needs Parts" and approval == "Approved":
             conn.execute(
                 "INSERT INTO status_history (request_id, complaint_id, stage_label, note, created_at) VALUES (?, ?, 'Parts approved', ?, ?)",
-                (comp["request_id"], req.complaint_id, f"{comp['title']} — approved automatically (customer's auto-approve setting)", now),
+                (comp["request_id"], req.complaint_id, f"{comp['title']} — approved automatically (customer's auto-approve setting), price {inr(parts_cost)}", now),
             )
         # B3: the roadmap follows the complaints; nobody sets it by hand.
         auto_stage(conn, comp["request_id"], now, f"{req.complaint_id} is {req.status}")
@@ -3116,7 +3773,7 @@ def tech_update(req: TechUpdateReq, user: dict = Depends(require_role("technicia
     if req.status == "Verification Pending" and work:
         # Shared learning is redacted, checked and (by default) approved by an admin before it is used anywhere.
         queue_solution_candidate(comp["customer_id"], request_row["category"], comp["title"], work)
-    return {"ok": True, "parts_approval": approval}
+    return {"ok": True, "parts_approval": approval, "parts_cost": parts_cost, "final_amount": final_amount}
 
 
 class UpdateRequestReq(BaseModel):
@@ -3307,9 +3964,11 @@ def tech_set_stage(req: TechStageReq, user: dict = Depends(require_role("technic
         if not total or resolved != total:
             raise HTTPException(409, "The customer must confirm every repair before the service can be completed.")
         set_request_stage(conn, req.request_id, "Delivered", now)
+        cost = request_cost([dict(c) for c in conn.execute("SELECT * FROM complaints WHERE request_id=?", (req.request_id,)).fetchall()], True)
+        bill = f" Total charge: {inr(cost['total'])}." if cost["items"] and cost["unpriced"] < len(cost["items"]) else ""
         conn.execute("INSERT INTO status_history (request_id, stage_label, note, created_at) VALUES (?, 'Roadmap: Delivered', ?, ?)",
-                     (req.request_id, f"Service completed and handed over by {user['name']}.", now))
-        notify(conn, row["customer_id"], f"{req.request_id} is complete and delivered. Thank you!", now)
+                     (req.request_id, f"Service completed and handed over by {user['name']}.{bill}", now))
+        notify(conn, row["customer_id"], f"{req.request_id} is complete and delivered.{bill} Thank you!", now)
         resolve_update_requests(conn, req.request_id, now)
         conn.commit()
     finally:

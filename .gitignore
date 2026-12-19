@@ -1,5 +1,28 @@
+# Secrets: never commit these (set them as environment variables on Render)
 .env
-VAMBLS.db
-VAMBLS.db-wal
-VAMBLS.db-shm
+.env.*
+!.env.example
+
+# Local database and its automatic backups (the server creates its own)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.db.bak-*
+VAMBLS.db.bak-*
+
+# Python
 __pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
