@@ -1,0 +1,5 @@
+.env
+VAMBLS.db
+VAMBLS.db-wal
+VAMBLS.db-shm
+__pycache__/
