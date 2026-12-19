@@ -11,6 +11,7 @@ import secrets
 import smtplib
 import sqlite3
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
@@ -27,7 +28,10 @@ from pydantic import BaseModel
 from groq import Groq
 from hindsight_client import Hindsight
 
-DB_PATH = "VAMBLS.db"
+# On Render, set DB_PATH to a file on the persistent disk (for example /var/data/VAMBLS.db) so data survives redeploys.
+DB_PATH = os.getenv("DB_PATH", "").strip() or "VAMBLS.db"
+_db_dir = os.path.dirname(os.path.abspath(DB_PATH))
+os.makedirs(_db_dir, exist_ok=True)
 
 
 # A25: real environment variables win; inline comments are handled by python-dotenv.
@@ -1314,7 +1318,36 @@ def queue_solution_candidate(customer_id: int, category: str, title: str, work: 
 init_ai_tables()
 
 
+def send_email_brevo(to_email: str, code: str, api_key: str, sender: str):
+    """Sends the OTP through Brevo's HTTPS API (port 443). Works on hosts that block SMTP, such as Render's free plan."""
+    payload = json.dumps({
+        "sender": {"name": "VAMBLS", "email": sender},
+        "to": [{"email": to_email}],
+        "subject": "VAMBLS — Verification OTP",
+        "textContent": f"Your VAMBLS verification OTP is: {code}\n\nValid for 5 minutes.",
+    }).encode()
+    req = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email", data=payload, method="POST",
+        headers={"api-key": api_key, "content-type": "application/json", "accept": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            if resp.status not in (200, 201, 202):
+                raise RuntimeError(f"Brevo returned HTTP {resp.status}")
+    except urllib.error.HTTPError as e:
+        logging.error("Brevo email failed: HTTP %s %s", e.code, e.read()[:300])
+        raise HTTPException(500, "Could not send the email OTP. Please try again later.")
+    except Exception:
+        logging.exception("Brevo email failed")
+        raise HTTPException(500, "Could not send the email OTP. Please try again later.")
+
+
 def send_real_email(to_email: str, code: str):
+    brevo_key = env_value("BREVO_API_KEY")
+    brevo_sender = env_value("BREVO_SENDER_EMAIL")
+    if brevo_key and brevo_sender:
+        send_email_brevo(to_email, code, brevo_key, brevo_sender)
+        return
     smtp_email = get_config("smtp_email", "SMTP_EMAIL")
     smtp_pass = get_config("smtp_pass", "SMTP_PASS")
     if (not smtp_email or not smtp_pass) and env_flag("DEV_PRINT_OTP"):
@@ -1322,7 +1355,7 @@ def send_real_email(to_email: str, code: str):
         print(f"[DEV OTP] {to_email}: {code}", flush=True)
         return
     if not smtp_email or not smtp_pass:
-        raise HTTPException(400, "Email OTP not configured. Set SMTP_EMAIL & SMTP_PASS in .env or #admin.")
+        raise HTTPException(400, "Email OTP not configured. Set BREVO_API_KEY & BREVO_SENDER_EMAIL (or SMTP_EMAIL & SMTP_PASS) in the environment.")
     try:
         msg = MIMEText(f"Your VAMBLS verification OTP is: {code}\n\nValid for 5 minutes.")
         msg["Subject"] = "VAMBLS — Verification OTP"
@@ -2165,6 +2198,12 @@ def serve_media(filename: str):
     if filename not in ALLOWED_IMAGES or not os.path.exists(filename):
         raise HTTPException(404, "Image not found")
     return FileResponse(filename)
+
+
+@app.get("/api/public/support")
+def public_support():
+    """The support number shown on the landing page. Same value as the dashboard: admin panel first, then SUPPORT_PHONE in .env."""
+    return {"support_phone": get_config("support_phone", "SUPPORT_PHONE", "+91 98765 43210")}
 
 
 @app.get("/api/companies")
