@@ -4359,7 +4359,7 @@ button,.btn,a.btn,.nav-item,.part-chip,select{touch-action:manipulation;-webkit-
     try {
       const res = await apiFetch('/api/admin/demo', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ on }) });
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) { toast(body.detail || 'Could not change demo data.'); }
+      if (!res.ok) { toast(body.detail || `Could not change demo data (HTTP ${res.status}). Make sure the latest backend.py is deployed.`); }
       else toast(on ? 'Demo data loaded: demo customers use password Demo@12345' : 'Demo data removed', 'ok');
     } catch (e) { toast('Network error. Please try again.'); }
     renderAnalysis(true);
