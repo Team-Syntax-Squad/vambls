@@ -864,7 +864,40 @@ button,.btn,a.btn,.nav-item,.part-chip,select{touch-action:manipulation;-webkit-
   .vca-pr input:first-child{grid-column:1/-1}
   .vc-row{flex-direction:column}
   .vc-a{align-items:flex-start;flex-direction:row;align-items:center}
-}</style>
+}
+/* memory chips, memory switch and admin analysis */
+.mem-chip{align-self:flex-start;max-width:92%;margin:-2px 0 8px 6px;font-size:11.5px;line-height:1.5;border-radius:10px;padding:5px 10px;border:1px solid rgba(190,202,255,.25);color:#cfd8ff;background:rgba(255,255,255,.05)}
+.mem-chip.on{border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.1);color:#bbf7d0}
+.mem-chip.off{border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.1);color:#fde68a}
+.mem-chip summary{cursor:pointer;font-weight:600}
+.mem-chip ul{margin:6px 0 2px 16px;padding:0;color:#dce5ff}
+.mem-chip li{margin:3px 0;overflow-wrap:anywhere}
+.mem-toggle.on b{color:#86efac}
+.mem-toggle.off{border-color:rgba(251,191,36,.6)!important}
+.mem-toggle.off b{color:#fcd34d}
+.an-sum p{font-size:14px;line-height:1.6;margin:6px 0}
+.an-sum ul{margin:8px 0 0 18px;font-size:13px;line-height:1.6}
+.an-src{font-size:11.5px;color:#aeb9df}
+.an-memgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.an-memgrid div{padding:12px;border-radius:12px;background:rgba(99,102,241,.14);border:1px solid rgba(129,140,248,.35)}
+.an-memgrid b{display:block;font-size:24px}
+.an-memgrid small{color:#aeb9df;font-size:11.5px}
+.an-mv{font-size:13.5px;line-height:1.6;margin:6px 0 12px}
+.an-bar{display:grid;grid-template-columns:minmax(90px,1.2fr) 3fr 56px;gap:8px;align-items:center;font-size:12.5px;margin:6px 0}
+.an-bl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.an-bar b{text-align:right}
+.an-track{height:10px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden}
+.an-track i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#06b6d4,#8b5cf6)}
+.an-rec{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid rgba(190,202,255,.14)}
+.an-rec p{font-size:13px;line-height:1.5;margin:3px 0;color:#cfd8ff}
+.an-rec .an-act{color:#86efac}
+.an-pri{flex:0 0 auto;padding:3px 10px;border-radius:20px;font-size:10.5px;font-weight:800;text-transform:uppercase;background:rgba(148,163,184,.2)}
+.an-rec.high .an-pri{background:rgba(239,68,68,.2);color:#fca5a5}
+.an-rec.medium .an-pri{background:rgba(251,191,36,.18);color:#fcd34d}
+.an-note{font-size:11.5px;color:#aeb9df;margin-top:2px}
+.an-two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:800px){.an-two{grid-template-columns:1fr}.an-bar{grid-template-columns:90px 1fr 48px}}
+</style>
 </head>
 <body>
 <div id="bgFx" aria-hidden="true"><div id="wm"><div id="wmStage"><svg class="rings" viewBox="0 0 400 400" aria-hidden="true"><g class="rg"><circle cx="200" cy="200" r="190" fill="none" stroke="#C4B5FD" stroke-opacity=".28" stroke-dasharray="2 10"/><circle cx="200" cy="10" r="3" fill="#38BDF8"/></g><g class="rg b"><circle cx="200" cy="200" r="150" fill="none" stroke="#7C3AED" stroke-opacity=".35"/><circle cx="350" cy="200" r="3" fill="#E879F9"/></g><circle cx="200" cy="200" r="105" fill="none" stroke="#C4B5FD" stroke-opacity=".12"/></svg><svg class="emblem" viewBox="30 0 340 300" aria-hidden="true"><defs><linearGradient id="wfa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#C4B5FD"/></linearGradient><linearGradient id="wfb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A855F7"/><stop offset="1" stop-color="#5B21B6"/></linearGradient><linearGradient id="wro" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7C3AED"/><stop offset="1" stop-color="#E879F9"/></linearGradient><linearGradient id="wrc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#7C3AED"/></linearGradient></defs>
@@ -2154,7 +2187,7 @@ button,.btn,a.btn,.nav-item,.part-chip,select{touch-action:manipulation;-webkit-
       companyId: '', companyName: '', category: 'All', user: null,
       token: '',
       dash: null, dashError: '', adminData: null, adminTab: 'overview',
-      updOpen: '', updDraft: '', chatHistory: [], pendingExtracted: [], composeOpen: false, productOpen: false, productMode: 'select', productErr: '', productBusy: false, productDraft: {}, intakeMode: 'dropoff', serviceSlot: 'Next available', pendingKey: '', confirmError: '', memoryRecalled: [], pendingAsset: null, chatBusy: false,
+      updOpen: '', updDraft: '', chatHistory: [], pendingExtracted: [], composeOpen: false, productOpen: false, productMode: 'select', productErr: '', productBusy: false, productDraft: {}, intakeMode: 'dropoff', serviceSlot: 'Next available', pendingKey: '', confirmError: '', memoryRecalled: [], memoryOn: true, pendingAsset: null, chatBusy: false,
       selectedAssetId: '', fbSeen: [], activeTab: 'overview', pollTimer: null, statusChart: null
     };
   }
@@ -2723,6 +2756,7 @@ button,.btn,a.btn,.nav-item,.part-chip,select{touch-action:manipulation;-webkit-
         ['accounts', '👥 Accounts & Roles'],
         ['logs', '🔍 Audit & Traffic'],
         ['complaints', '📋 Complaints & Feedback'],
+        ['analysis', '🧠 AI Analysis'],
         ['catalog', '🗂️ Product & Price List'],
         ['settings', '⚙️ Server Config']
       ];
@@ -2981,6 +3015,7 @@ button,.btn,a.btn,.nav-item,.part-chip,select{touch-action:manipulation;-webkit-
             <h3>${cfg.icon} ${esc(state.companyName)} AI (${esc(state.category)})</h3>
             <div class="ai-actions" style="display:flex; gap:8px; align-items:center;">
               <select id="aiAssetSelect" style="margin:0; width:auto; min-width:190px;" onchange="state.selectedAssetId = this.selectedOptions[0]?.dataset.id || ''">${assetOpts}</select>
+              <button id="memToggleBtn" class="btn mem-toggle ${state.memoryOn === false ? 'off' : 'on'}" type="button" title="Demo switch: turn memory off to see the assistant without memory" onclick="toggleMemory()">🧠<span class="lbl"> Memory</span> <b>${state.memoryOn === false ? 'OFF' : 'ON'}</b></button>
               <button id="memBtn" class="btn" type="button" style="display:none;" aria-label="Your service memory" title="Your service memory (private to you)" onclick="openMemory()">🧠<span class="lbl"> Memory</span> <span class="mem-count" id="memCount"></span></button>
               <button id="clearChatBtn" class="btn" aria-label="Clear chat" title="Clear chat" onclick="openClearChat()">🧹<span class="lbl"> Clear chat</span></button>
               <a href="tel:${esc((d.support_phone||'').replace(/\s+/g,''))}" class="btn" aria-label="Call Service Center" title="Call Service Center">📞<span class="lbl"> Call Service Center</span></a>
@@ -3452,7 +3487,13 @@ button,.btn,a.btn,.nav-item,.part-chip,select{touch-action:manipulation;-webkit-
           ? `<div class="msg-failed"><span>⚠ Not sent: ${esc(m.error || 'Something went wrong.')}</span><button onclick="retryAI(${i})">Retry</button></div>` : '';
         return `<div class="msg-u"${m.failed ? ' style="opacity:.6;"' : ''}>${esc(m.content)}</div>${failed}`;
       }
-      return `<div class="msg-a">${safeMd(m.content)}</div>`;
+      let chip = '';
+      if (m.mem === 'off') chip = `<div class="mem-chip off">🧠 Memory OFF: answered like a normal chatbot, without your history</div>`;
+      else if (Array.isArray(m.mem) && (m.mem.length || m.hints)) {
+        const n = m.mem.length, h = m.hints || 0;
+        chip = `<details class="mem-chip on"><summary>🧠 Used ${n} memor${n === 1 ? 'y' : 'ies'}${h ? ` + ${h} reviewed fix${h === 1 ? '' : 'es'}` : ''} from past service</summary>${n ? `<ul>${m.mem.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</details>`;
+      } else if (Array.isArray(m.mem)) chip = `<div class="mem-chip none">🧠 No earlier memory for this yet. This chat is now saved for next time</div>`;
+      return `<div class="msg-a">${safeMd(m.content)}</div>${chip}`;
     }).join('') : `<div class="msg-a">Hello <strong>${esc(state.user.name)}</strong>! Welcome to <strong>${esc(state.companyName)}</strong>. Tell me what is happening with your ${esc(state.category)} service. I’ll troubleshoot first and only create a service request when you ask me to.</div>`;
     box.scrollTop = box.scrollHeight;
   }
@@ -3573,7 +3614,7 @@ button,.btn,a.btn,.nav-item,.part-chip,select{touch-action:manipulation;-webkit-
       try {
         res = await apiFetch('/api/ai/chat', {
           method: 'POST', headers: {'Content-Type':'application/json'},
-          body: JSON.stringify({ company_id: state.companyId, asset_id: assetId, asset_label: assetLabel, message: msg })
+          body: JSON.stringify({ company_id: state.companyId, asset_id: assetId, asset_label: assetLabel, message: msg, use_memory: state.memoryOn !== false })
         });
         data = await res.json().catch(() => ({}));
       } catch (e) {
@@ -3587,7 +3628,7 @@ button,.btn,a.btn,.nav-item,.part-chip,select{touch-action:manipulation;-webkit-
         renderChatMessages();
         return;
       }
-      state.chatHistory.push({ role: 'assistant', content: data.reply });
+      state.chatHistory.push({ role: 'assistant', content: data.reply, mem: data.memory_on === false ? 'off' : (Array.isArray(data.recalled_memories) ? data.recalled_memories : []), hints: data.hint_count || 0 });
       renderChatMessages();
 
       if (Array.isArray(data.recalled_memories)) {
@@ -4304,13 +4345,107 @@ button,.btn,a.btn,.nav-item,.part-chip,select{touch-action:manipulation;-webkit-
     if (state.user) renderTechView();
   }
 
+
+  function toggleMemory() {
+    state.memoryOn = state.memoryOn === false;
+    const b = document.getElementById('memToggleBtn');
+    if (b) { b.classList.toggle('off', state.memoryOn === false); b.classList.toggle('on', state.memoryOn !== false); const t = b.querySelector('b'); if (t) t.textContent = state.memoryOn === false ? 'OFF' : 'ON'; }
+    toast(state.memoryOn === false ? 'Memory OFF: the AI will answer without your history' : 'Memory ON: the AI remembers your service history', 'ok');
+  }
+
+  async function toggleDemo(on) {
+    const b = document.getElementById('demoBtn');
+    if (b) { b.disabled = true; b.textContent = on ? '⏳ Loading demo data…' : '⏳ Removing demo data…'; }
+    try {
+      const res = await apiFetch('/api/admin/demo', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ on }) });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) { toast(body.detail || 'Could not change demo data.'); }
+      else toast(on ? 'Demo data loaded: demo customers use password Demo@12345' : 'Demo data removed', 'ok');
+    } catch (e) { toast('Network error. Please try again.'); }
+    renderAnalysis(true);
+  }
+
+  // ---------- Admin: AI Analysis dashboard (what the AI learned from customers, and what memory is worth) ----------
+  async function renderAnalysis(refresh = false) {
+    const el = document.getElementById('mainContent');
+    if (!el) return;
+    const days = state.anDays || 30;
+    state.adminTab = 'analysis';
+    el.innerHTML = `<div class="card"><p class="pf-load">Analysing customer interactions… the AI is reading the data, this can take a few seconds.</p></div>`;
+    const seq = state.anSeq = (state.anSeq || 0) + 1;
+    let d = null, err = '';
+    try {
+      const res = await apiFetch(`/api/admin/analytics?days=${days}${refresh ? '&refresh=1' : ''}`);
+      const body = await res.json().catch(() => ({}));
+      if (res.ok) d = body; else err = body.detail || 'Could not load the analysis.';
+    } catch (e) { err = 'Network error. Please try again.'; }
+    if (seq !== state.anSeq || state.adminTab !== 'analysis') return;
+    if (!d) { el.innerHTML = `<div class="card" style="color:#fca5a5"><b>${esc(err)}</b> <button class="btn" onclick="renderAnalysis()">Retry</button></div>`; return; }
+    const t = d.totals, m = d.memory, a = d.analysis || {};
+    const num = v => (v == null ? '–' : Number(v).toLocaleString('en-IN'));
+    const bar = (label, val, max, suffix = '') => `<div class="an-bar"><span class="an-bl" title="${esc(label)}">${esc(label)}</span><div class="an-track"><i style="width:${max ? Math.max(3, Math.round(100 * val / max)) : 0}%"></i></div><b>${num(val)}${suffix}</b></div>`;
+    const noteFor = {}; (a.customer_notes || []).forEach(n => { noteFor[n.customer] = n.note; });
+    const maxIssue = Math.max(1, ...(d.top_issues || []).map(x => x.count));
+    const maxDay = Math.max(1, ...(d.per_day || []).map(x => x.interactions));
+    const recs = (a.recommendations || []).map(r => `<div class="an-rec ${esc(r.priority)}"><span class="an-pri">${esc(r.priority)}</span><div><b>${esc(r.title)}</b><p>${esc(r.why)}</p><p class="an-act">➜ ${esc(r.action)}</p></div></div>`).join('') || '<p class="pf-note">No recommendations yet. More activity is needed.</p>';
+    const custRows = (d.customers || []).map(c => `<tr><td><b>${esc(c.name)}</b>${noteFor[c.name] ? `<div class="an-note">${esc(noteFor[c.name])}</div>` : ''}</td><td>${c.interactions}</td><td>${c.memory_assisted}</td><td>${c.complaints}</td><td>${c.open}</td><td>${c.rating == null ? '–' : c.rating + '/5'}</td><td>${c.repeat_issues ? '⚠ ' + c.repeat_issues : '–'}</td></tr>`).join('');
+    el.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+        <h3>🧠 AI Analysis &amp; Recommendations</h3>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <select style="margin:0; width:auto;" aria-label="Period" onchange="state.anDays = +this.value; renderAnalysis()">
+            ${[7, 30, 90].map(n => `<option value="${n}" ${n === days ? 'selected' : ''}>Last ${n} days</option>`).join('')}
+          </select>
+          <button class="btn mem-toggle ${d.demo_on ? 'on' : 'off'}" id="demoBtn" title="Load or remove sample customers with weeks of history, for the demo" onclick="toggleDemo(${!d.demo_on})">🎬 Demo data: <b>${d.demo_on ? 'ON' : 'OFF'}</b></button>
+                    <button class="btn btn-primary" onclick="renderAnalysis(true)">↻ Re-run AI analysis</button>
+        </div>
+      </div>
+      <div class="card an-sum">
+        <div class="an-src">${d.source === 'ai' ? '✨ Written by the AI from your live data' : '📐 Rule-based summary (AI key missing or unavailable)'} · ${esc(d.generated_at || '')}</div>
+        <p>${esc(a.summary || '')}</p>
+        ${(a.insights || []).length ? `<ul>${a.insights.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-card blue"><div>AI chats</div><div class="kpi-num">${num(t.interactions)}</div></div>
+        <div class="kpi-card green"><div>Active customers</div><div class="kpi-num" style="color:#16a34a;">${num(t.customers_active)}</div></div>
+        <div class="kpi-card amber"><div>Complaints (open / resolved)</div><div class="kpi-num" style="color:#d97706;">${t.open} / ${t.resolved}</div></div>
+        <div class="kpi-card blue"><div>Avg resolution time</div><div class="kpi-num">${t.avg_resolution_hours == null ? '–' : t.avg_resolution_hours + ' h'}</div></div>
+        <div class="kpi-card green"><div>Customer rating</div><div class="kpi-num" style="color:#16a34a;">${t.avg_rating == null ? '–' : t.avg_rating + '/5'}</div></div>
+      </div>
+      <div class="card an-mem">
+        <h4>🧠 Why memory matters (Hindsight)</h4>
+        <div class="an-memgrid">
+          <div><b>${m.hit_rate}%</b><small>of chats used saved memory</small></div>
+          <div><b>${num(m.memories_recalled)}</b><small>past details recalled</small></div>
+          <div><b>${num(m.fix_hints_used)}</b><small>reviewed fixes reused</small></div>
+          <div><b>${num(t.fixes_learned)}</b><small>fixes learned (${t.fixes_pending_review} awaiting review)</small></div>
+        </div>
+        <p class="an-mv">${esc(a.memory_value || '')}</p>
+        <h5>The AI gets better the more a customer talks to it</h5>
+        <p class="pf-note">Share of chats where memory was used, by how many times the customer has chatted.</p>
+        ${(m.curve || []).map(c => bar(c.bucket + ' (' + c.chats + ' chats)', c.hit_rate, 100, '%')).join('')}
+        ${m.memory_off_chats ? `<p class="pf-note">${m.memory_off_chats} chats were run with Memory OFF (demo mode) and are not counted above.</p>` : ''}
+      </div>
+      <div class="card"><h4>✅ Recommendations for the service company</h4>${recs}</div>
+      <div class="card"><h4>👥 Customers by interaction</h4>
+        <div class="table-wrap"><table class="adm-table"><thead><tr><th>Customer</th><th>AI chats</th><th>Memory-assisted</th><th>Complaints</th><th>Open</th><th>Rating</th><th>Repeat issues</th></tr></thead><tbody>${custRows || '<tr><td colspan="7">No customer activity in this period.</td></tr>'}</tbody></table></div>
+      </div>
+      <div class="an-two">
+        <div class="card"><h4>🔧 Most common issues</h4>${(d.top_issues || []).map(x => bar(x.issue, x.count, maxIssue)).join('') || '<p class="pf-note">No complaints yet.</p>'}
+          ${(d.by_category || []).length ? `<h5>By service</h5>${d.by_category.map(x => bar(x.category, x.count, Math.max(...d.by_category.map(y => y.count)))).join('')}` : ''}</div>
+        <div class="card"><h4>📈 AI chats per day</h4>${(d.per_day || []).map(x => bar(x.day.slice(5), x.interactions, maxDay)).join('')}</div>
+      </div>
+      ${(d.low_feedback || []).length ? `<div class="card"><h4>⚠ Low ratings to review</h4>${d.low_feedback.map(f => `<p style="font-size:13px;margin:6px 0;">${f.rating}/5: ${esc(f.comment)}</p>`).join('')}</div>` : ''}`;
+  }
+
   async function renderAdminView(tab = state.adminTab || 'overview', btn = null, useCache = false) {
     state.adminTab = tab;
     if (btn) {
       document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
       btn.classList.add('active');
     }
-    if (tab === 'catalog') { VC.adminRender(); return; }   // the product and price list has its own screen and endpoints
+    if (tab === 'catalog') { VC.adminRender(); return; }
+    if (tab === 'analysis') { renderAnalysis(); return; }   // AI analysis dashboard has its own endpoint   // the product and price list has its own screen and endpoints
     const q = (document.getElementById('globalSearch')?.value || '').trim().toLowerCase();
     const statusFilter = document.getElementById('admAccFilter')?.value || 'all';
     const params = new URLSearchParams({ limit: state.adminLimit || 100, q: ['accounts', 'complaints'].includes(tab) ? q : '', status: tab === 'accounts' ? statusFilter : 'all' });
