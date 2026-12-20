@@ -393,7 +393,7 @@ Thanks to everyone who helped build VAMBLS:
 
 **Made with ❤️ by Team Syntax Squad**
 
- Vinay · Angelina · Murali Manohar · Bhanu Prakash · Laharika · Srinika 
+ Vinay · Angelina · Murali Manohar Naik · Bhanu Prakash · Laharika · Srinika 
 
 ⭐ If you like this project, give it a star!
 
