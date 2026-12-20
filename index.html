@@ -567,7 +567,15 @@ img,video,canvas,svg{max-width:100%}
 .tai header button{background:none;border:none;color:#c5d0f2;font-size:18px;cursor:pointer}
 .tai-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
 .tai-msgs .u{align-self:flex-end;max-width:86%;padding:9px 13px;border-radius:14px 14px 4px 14px;background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;font-size:13.5px}
-.tai-msgs .a{align-self:flex-start;max-width:92%;padding:10px 13px;border-radius:14px 14px 14px 4px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#f4f3ff;font-size:13.5px;line-height:1.55;white-space:pre-wrap}
+.tai-msgs .a{align-self:flex-start;max-width:94%;padding:10px 13px;border-radius:14px 14px 14px 4px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#f4f3ff;font-size:13.5px;line-height:1.55;overflow-wrap:anywhere}
+.tai-msgs .a p{margin:0 0 7px}.tai-msgs .a p:last-child,.tai-msgs .a ul:last-child,.tai-msgs .a ol:last-child{margin-bottom:0}
+.tai-msgs .a ul,.tai-msgs .a ol{margin:0 0 7px;padding-left:20px}.tai-msgs .a li{margin:2px 0}
+.tai-msgs .a strong{color:#fff}.tai-msgs .a h4{margin:8px 0 4px;font-size:13px;color:#c4b5fd;letter-spacing:.02em}
+.tai-msgs .a code{background:rgba(255,255,255,.12);padding:1px 5px;border-radius:5px;font-size:12.5px}
+.tai-msgs .a .tai-note{position:relative;margin:6px 0 8px;padding:10px 12px 34px;border-radius:10px;background:rgba(124,58,237,.16);border:1px solid rgba(196,181,253,.35);white-space:pre-wrap;font-size:13px}
+.tai-msgs .a .tai-copy{position:absolute;right:8px;bottom:7px;padding:4px 10px;border-radius:99px;font-size:11.5px;cursor:pointer;color:#ede9fe;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25)}
+.tai-msgs .a.err{border-color:rgba(248,113,113,.5);color:#fecaca}
+.tai-chips{flex-wrap:nowrap}
 .tai-chips{display:flex;gap:6px;overflow-x:auto;padding:0 14px 8px}.tai-chips button{flex-shrink:0;white-space:nowrap;padding:6px 11px;border-radius:99px;font-size:12px;cursor:pointer;color:#ddd6fe;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16)}
 .tai form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid rgba(255,255,255,.12)}.tai form input{flex:1;min-width:0;margin:0;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:12px;padding:10px 12px;font-size:16px}
 @media(max-width:600px){.tai{right:8px;left:8px;width:auto;bottom:72px;height:calc(100dvh - 96px)}.tai-fab{right:12px;bottom:12px}}
@@ -832,6 +840,10 @@ button,.btn,a.btn,.nav-item,.part-chip,select{touch-action:manipulation;-webkit-
 /* Customer cost breakdown */
 .vc-cost{border:1px solid rgba(190,202,255,.28);border-radius:16px;padding:16px;margin:0 0 14px;background:rgba(255,255,255,.04)}
 .vc-cost.is-final{border-color:rgba(34,197,94,.55);background:rgba(34,197,94,.07)}
+.bill-banner{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 16px;border-radius:14px;margin:0 0 14px;background:rgba(34,197,94,.12);border:1.5px solid rgba(34,197,94,.55);color:#dcfce7}
+.bill-banner b{display:block;font-size:14.5px;color:#86efac;margin-bottom:3px}
+.bill-banner span{font-size:12.5px;line-height:1.5;color:#dcfce7}
+.bill-btn{white-space:nowrap}
 .vc-cost-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .vc-cost-h b{font-size:15px}
 .vc-badge{padding:4px 11px;border-radius:20px;font-size:11px;font-weight:700;background:rgba(251,191,36,.16);color:#fcd34d;border:1px solid rgba(251,191,36,.4)}
@@ -1033,6 +1045,53 @@ html,body{touch-action:manipulation}
 #mainContent.tab-in>*{animation:tabIn .36s cubic-bezier(.2,.8,.2,1) both}
 #mainContent.tab-in>*:nth-child(2){animation-delay:.05s}#mainContent.tab-in>*:nth-child(3){animation-delay:.1s}#mainContent.tab-in>*:nth-child(4){animation-delay:.15s}#mainContent.tab-in>*:nth-child(n+5){animation-delay:.2s}
 @media(prefers-reduced-motion:reduce){#mainContent.tab-in>*{animation:none}.rip{display:none}.bars i,#dashPage #sidebar,.sb-backdrop{transition:none!important}}
+
+/* ===== v4: phone top bar (no hidden/scrolling buttons), X in the same spot, spinner placement in sidebar ===== */
+#sidebar .nav-item.is-loading::after{position:absolute;right:14px;top:50%;margin:-8px 0 0;width:16px;height:16px;flex:none}
+@media(min-width:901px){
+  body.nav-hidden #sidebar .nav-item.is-loading::after{right:auto;left:50%;margin:-8px 0 0 -8px}
+  body.nav-hidden #sidebar .nav-item.is-loading .ni{opacity:0}
+}
+@media(max-width:900px){
+  #dashPage .topbar{display:grid!important;grid-template-columns:44px minmax(0,1fr);grid-template-areas:"menu search" "acts acts";gap:8px 10px;align-items:center;padding:8px 10px;height:auto;overflow:visible}
+  #dashPage #menuBtn{grid-area:menu;width:44px;min-width:44px;max-width:44px;height:44px;min-height:44px;padding:0;margin:0;flex:none}
+  #dashPage .topbar .search-pill{grid-area:search;width:100%;min-width:0;margin:0;order:0}
+  #dashPage .topbar>div{grid-area:acts;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex-wrap:wrap;overflow:visible;min-width:0}
+  #dashPage .topbar>div .btn{width:100%;min-width:0;min-height:40px;padding:6px 6px;font-size:11.5px;line-height:1.2;white-space:normal;text-align:center;flex:initial}
+  #dashPage .topbar>div>:not(.btn){display:none}
+  /* the X sits exactly where the hamburger was */
+  #dashPage #sidebar{padding:max(8px,env(safe-area-inset-top)) 10px 16px}
+  #dashPage #sidebar .sb-head{margin-bottom:14px}
+  #dashPage #sidebar .sb-toggle{order:-1;width:44px;height:44px}
+  #dashPage .nav-item.active::before{left:-8px}
+}
+
+/* ===== v5: animated request stages (Received -> ... -> Ready, green when complete, then restarts) ===== */
+[hidden]{display:none!important}
+.road-track li{transition:color .4s}
+.road-track li::before{display:grid;place-items:center;font-size:10px;line-height:1;color:#fff;font-weight:800;transition:background .4s,border-color .4s,box-shadow .4s,transform .4s}
+.road-track li::after{background:#2a2650 linear-gradient(90deg,#22c55e,#22c55e) no-repeat;background-size:0 100%;transition:background-size .7s ease}
+.road-track li.on::after{background:#2a2650 linear-gradient(90deg,#22c55e,#22c55e) no-repeat;background-size:0 100%}
+.road-track li.on::before{animation:roadPulse 1.2s ease-in-out infinite;transform:scale(1.15)}
+.road-track li.done{color:#bbf7d0}
+.road-track li.done::before{content:"\2713";background:#22c55e;border-color:#fff;box-shadow:0 0 0 5px rgba(34,197,94,.16),0 0 16px rgba(34,197,94,.7);transform:none;animation:none}
+.road-track li.done::after{background-size:100% 100%}
+.road-track li.final{color:#4ade80;font-weight:700}
+.road-track li.final::before{animation:roadWin .9s ease-out 1}
+@keyframes roadPulse{50%{box-shadow:0 0 0 10px rgba(56,189,248,.05),0 0 26px var(--sky)}}
+@keyframes roadWin{0%{transform:scale(.6)}60%{transform:scale(1.5)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.road-track li.on::before,.road-track li.final::before{animation:none}.road-track li::after{transition:none}}
+
+/* ===== v6: vertical road map on phones ===== */
+@media(max-width:600px){
+  .road-track{grid-template-columns:1fr;row-gap:0;margin:22px 0 14px}
+  .road-track li{text-align:left;padding:2px 0 26px 40px;min-height:44px;font-size:15px}
+  .road-track li:last-child{padding-bottom:2px}
+  .road-track li::before{left:0;top:2px;margin-left:0;width:20px;height:20px;font-size:12px}
+  .road-track li::after,.road-track li.on::after{display:block;left:9px;top:24px;width:2px;height:calc(100% - 22px);background:#2a2650 linear-gradient(180deg,#22c55e,#22c55e) no-repeat;background-size:100% 0;transition:background-size .7s ease}
+  .road-track li.done::after{background-size:100% 100%}
+  .road-track li:last-child::after{display:none}
+}
 </style>
 </head>
 <body>
@@ -1162,7 +1221,7 @@ html,body{touch-action:manipulation}
     <section class="landing-section">
       <div class="road glass">
         <div class="road-head"><strong>What a typical request goes through</strong><span>6 stages</span></div>
-        <ol class="road-track"><li class="on">Received</li><li>Diagnosed</li><li>Parts</li><li>Repair</li><li>Testing</li><li>Ready</li></ol>
+        <ol class="road-track" id="roadTrack" aria-label="Typical request stages"><li>Received</li><li>Diagnosed</li><li>Parts</li><li>Repair</li><li>Testing</li><li>Ready</li></ol>
         <p>Parts or preparation are only added when your service needs them.</p>
       </div>
     </section>
@@ -1177,7 +1236,7 @@ html,body{touch-action:manipulation}
       </div>
     </section>
 
-    <footer class="landing-footer glass vfoot"><div><strong>VAMBLS</strong><p>Virtual AI Memory for Bridging, Learning &amp; Solving.</p></div><div><b>Explore</b><a href="#portals">Service portals</a><a href="#aboutVamb">What it does</a><a href="#howVamb">How it works</a></div><div><b>Support</b><a href="tel:+916301252783">+91 6301252783</a></div></footer>
+    <footer class="landing-footer glass vfoot"><div><strong>VAMBLS</strong><p>Virtual AI Memory for Bridging, Learning &amp; Solving.</p></div><div><b>Explore</b><a href="#portals">Service portals</a><a href="#aboutVamb">What it does</a><a href="#howVamb">How it works</a></div><div id="footSupport"><b>Contact</b><a id="footPhone" href="#" aria-disabled="true">📞 Loading…</a></div></footer>
     <div class="landing-foot">Built by <strong>Syntax Squad</strong></div>
   </div>
 </div>
@@ -2617,6 +2676,19 @@ html,body{touch-action:manipulation}
     if (mode === 'reset') document.getElementById('authTitle').textContent = 'Reset Password';
   }
 
+  // Support number shown on the start page comes from the server (env var SUPPORT_PHONE), never from this file.
+  async function loadSupportPhone() {
+    const box = document.getElementById('footSupport'), a = document.getElementById('footPhone');
+    if (!box || !a) return;
+    let ph = '';
+    for (const url of ['/api/public/support']) {
+      const r = await api(url);
+      ph = r.ok ? String(r.data.support_phone || '').trim() : '';
+      if (ph) break;
+    }
+    if (!ph) { a.removeAttribute('href'); a.textContent = 'Phone number coming soon'; a.style.opacity = '.7'; return; }
+    a.href = 'tel:' + ph.replace(/[^\d+]/g, ''); a.textContent = '📞 ' + ph; a.style.opacity = ''; a.removeAttribute('aria-disabled');
+  }
   async function loadCompanies() {
     const grid = document.getElementById('companyGrid');
     grid.innerHTML = companySkeletons();
@@ -2806,6 +2878,25 @@ html,body{touch-action:manipulation}
 
   let otpBusy = false, regBusy = false, resetBusy = false;
 
+  // The server allows one OTP email per 45 seconds: show a countdown instead of letting people hit an error.
+  let otpCdTimer = 0;
+  function otpCooldown(secs) {
+    clearInterval(otpCdTimer);
+    const btns = [...document.querySelectorAll('.otp-send')];
+    btns.forEach(b => { if (!b.dataset.html) b.dataset.html = b.innerHTML; });
+    let left = secs;
+    const paint = () => btns.forEach(b => {
+      if (left > 0) { b.disabled = true; b.textContent = `Resend OTP in ${left}s`; }
+      else { b.disabled = false; b.innerHTML = b.dataset.html; }
+    });
+    paint();
+    otpCdTimer = setInterval(() => { left--; paint(); if (left <= 0) clearInterval(otpCdTimer); }, 1000);
+  }
+  function otpRetryAfter(r) {
+    const n = parseInt((r.res && r.res.headers && r.res.headers.get('Retry-After')) || '0', 10);
+    if (r.status === 429 && n > 0 && n <= 60) otpCooldown(n);
+  }
+
   async function sendRegisterOtp() {
     if (otpBusy) return;
     const errEl = document.getElementById('authErr');
@@ -2816,7 +2907,8 @@ html,body{touch-action:manipulation}
     otpBusy = true;
     try {
       const r = await api('/api/auth/send-otp', jsonOpts('POST', { identifier: target, purpose: 'register', company_id: state.companyId }));
-      if (!r.ok) { errEl.textContent = r.error; return; }
+      if (!r.ok) { errEl.textContent = r.error; otpRetryAfter(r); return; }
+      otpCooldown(45);
       regOtpState = { target, token: '' };
       document.getElementById('regOtpCode').value = '';
       document.getElementById('regOtpHint').textContent = `OTP sent to ${r.data.sent_to || target}`;
@@ -2891,7 +2983,8 @@ html,body{touch-action:manipulation}
     otpBusy = true;
     try {
       const r = await api('/api/auth/send-otp', jsonOpts('POST', { identifier: t.target, purpose: 'reset', company_id: state.companyId }));
-      if (!r.ok) { errEl.textContent = r.error; return; }
+      if (!r.ok) { errEl.textContent = r.error; otpRetryAfter(r); return; }
+      otpCooldown(45);
       resetOtpState = { target: t.target, token: '' };
       document.getElementById('resetCode').value = '';
       document.getElementById('resetPasswordStep').style.display = 'none';
@@ -3347,6 +3440,7 @@ html,body{touch-action:manipulation}
             : `<div class="upd-row"><span>Already handed over your product but this tracker has not changed?</span>${state.updOpen === r.id
               ? `<div class="upd-form"><input id="updNote" maxlength="300" placeholder="Optional note, e.g. dropped off at 11 am" value="${esc(state.updDraft || '')}" oninput="state.updDraft=this.value" /><button class="btn btn-primary" onclick="sendUpdateRequest('${esc(r.id)}')">Send request</button><button class="btn" onclick="state.updOpen='';renderCustomerTab('tracking')">Cancel</button></div>`
               : `<button class="btn" onclick="state.updOpen='${esc(r.id)}';state.updDraft='';renderCustomerTab('tracking')">🔔 Ask for status update</button>`}</div>`)}
+          ${billBannerHtml(r)}
           ${VC.costCardHtml(r)}
           <div class="v-timeline" style="margin-bottom:14px; padding:12px; background:#f8fafc; border-radius:10px;">
             ${(r.timeline || []).map(t => `<div class="v-step"><span class="v-dot done"></span><div><strong>${esc(t.stage_label)}</strong> <span style="color:var(--muted); font-size:11px;">(${esc(t.created_at)})</span> — ${esc(t.note)}</div></div>`).join('')}
@@ -3995,6 +4089,34 @@ html,body{touch-action:manipulation}
     if (state.user) closeClearChat();
   }
 
+  // ---------- PDF bill: available as soon as the service is completed (Delivered) ----------
+  function billBannerHtml(r) {
+    if (r.pipeline_stage !== 'Delivered') return '';
+    return `<div class="bill-banner"><div><b>✅ Service completed — please collect your product / device</b><span>${esc(r.asset_name || 'Your product')} is ready. Your bill is generated; download it and show it when you collect your product.</span></div>
+      <button class="btn btn-primary bill-btn" onclick="downloadBill('${esc(r.id)}', this)">🧾 Download bill (PDF)</button></div>`;
+  }
+
+  async function downloadBill(id, btn) {
+    const label = btn ? btn.textContent : '';
+    if (btn) { if (btn.disabled) return; btn.disabled = true; btn.textContent = 'Preparing bill…'; }
+    try {
+      const res = await apiFetch('/api/requests/' + encodeURIComponent(id) + '/bill');
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        toast(typeof d.detail === 'string' ? d.detail : 'Could not download the bill. Please try again.', 'error');
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'VAMBLS-Bill-' + id + '.pdf';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = label; }
+    }
+  }
+
   // ---------- Post-delivery rating & feedback popup ----------
   const FB_WORDS = ['', 'Very bad', 'Poor', 'Average', 'Good', 'Excellent'];
   let fbCurrent = null, fbRating = 0, fbBusy = false;
@@ -4021,6 +4143,7 @@ html,body{touch-action:manipulation}
         <header><div><h3 id="fbTitle">🎉 Your service is complete!</h3><p>How was your service and our support? It takes a few seconds.</p></div><button class="svc-x" aria-label="Close for now" onclick="closeFeedbackPopup()">✕</button></header>
         <div class="svc-body">
           <div class="fb-svc"><b>${esc(r.id)} · ${esc(r.asset_name || '')}</b>${titles.length ? `<small>${esc(titles.slice(0, 3).join(', '))}${titles.length > 3 ? ` +${titles.length - 3} more` : ''}</small>` : ''}</div>
+          <div class="bill-banner" style="padding:10px 12px;margin-bottom:12px;"><span><b style="font-size:13px;">🧾 Your bill is ready</b>Please collect your product / device.</span><button type="button" class="btn bill-btn" onclick="downloadBill('${esc(r.id)}', this)">Download PDF</button></div>
           <div class="fb-stars" role="radiogroup" aria-label="Rating">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="fb-star" role="radio" aria-checked="false" aria-label="${n} star${n > 1 ? 's' : ''}" data-n="${n}" onclick="setFbRating(${n})">★</button>`).join('')}</div>
           <div class="fb-label" id="fbWord">Tap a star to rate</div>
           <label class="flabel" for="fbPopComment">Comments (optional)</label>
@@ -4080,7 +4203,7 @@ html,body{touch-action:manipulation}
         return;   // the rating and comment stay in the popup so it can be sent again
       }
       const row = (state.dash?.requests || []).find(x => x.id === r.id); if (row) row.feedback_status = 'given';
-      toast(res.ok ? 'Thank you for your feedback! ⭐' : 'Feedback was already submitted for this service.', 'ok');
+      toast(res.ok ? 'Thank you for your feedback! ⭐ Your bill is ready to download in Service Tracker.' : 'Feedback was already submitted for this service.', 'ok');
     } finally { fbBusy = false; }
     if (state.user) closeFeedbackPopup();
   }
@@ -5122,6 +5245,7 @@ html,body{touch-action:manipulation}
 
   async function init() {
     loadCompanies();
+    loadSupportPhone();
     try {
       if (await restoreSession()) return;
       checkPrivateRoute();
@@ -5250,6 +5374,23 @@ html,body{touch-action:manipulation}
     const dl = document.getElementById('dashLoader'); if (dl && dl.classList.contains('on') && !document.getElementById('topLoad')?.classList.contains('on')) dl.classList.remove('on');
   };
   document.addEventListener('touchstart', unlock, { passive: true }); setInterval(unlock, 2000);
+  // Request stages: walk Received -> Ready, turn green, hold, restart. Runs only while on screen.
+  const rt = document.getElementById('roadTrack');
+  if (rt) {
+    const steps = [...rt.children]; let i = -1, timer = 0, vis = false;
+    const paint = () => steps.forEach((el, k) => { el.classList.toggle('done', k < i || i >= steps.length); el.classList.toggle('on', k === i); el.classList.toggle('final', i >= steps.length && k === steps.length - 1); });
+    const tick = () => {
+      clearTimeout(timer); if (!vis) return;
+      i++;
+      if (i > steps.length + 1) i = 0;            // restart from "Received"
+      if (i === steps.length + 1) { steps.forEach(el => el.classList.remove('done', 'on', 'final')); timer = setTimeout(() => { i = -1; tick(); }, 600); return; }
+      paint();
+      timer = setTimeout(tick, i >= steps.length ? 2600 : 1150);   // longer pause on the green "all done" state
+    };
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) { i = steps.length; paint(); }
+    else if ('IntersectionObserver' in window) new IntersectionObserver(es => { const v = es[0].isIntersecting; if (v && !vis) { vis = true; tick(); } else if (!v) { vis = false; clearTimeout(timer); } }, { threshold: .3 }).observe(rt);
+    else { vis = true; tick(); }
+  }
   // Landing sections ease in as they scroll into view
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }), { threshold: .12 });
@@ -5289,28 +5430,72 @@ html,body{touch-action:manipulation}
     <section class="tai" id="taiPanel" role="dialog" aria-label="Technician assistant"><header><span>🤖 Technician Assistant</span><button type="button" aria-label="Close">✕</button></header>
     <div class="tai-msgs" id="taiMsgs" aria-live="polite"></div>
     <div class="tai-chips"></div>
-    <form><input id="taiInput" maxlength="1500" placeholder="Ask about your queue or a repair..." autocomplete="off" aria-label="Message" /><button class="btn btn-primary" type="submit">Send</button></form></section>`;
+    <form><input id="taiInput" maxlength="1500" placeholder="Ask about your queue, a request ID or a repair..." autocomplete="off" aria-label="Message" /><button class="btn btn-primary" type="submit">Send</button></form></section>`;
   document.getElementById('dashPage').appendChild(root);
   const fab = root.querySelector('.tai-fab'), panel = root.querySelector('.tai'), msgs = root.querySelector('#taiMsgs'), input = root.querySelector('#taiInput');
   const hist = []; let busy = false;
-  const add = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight; return d; };
-  add('a', 'Hi! I can summarise your queue, suggest what to handle first, outline safe diagnostic checks and draft diagnosis or work notes. Mention a request ID such as SV-XXXXXXXXXX to discuss it. I can read the queue but cannot change it.');
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  // Small, safe markdown: everything is escaped first, then **bold**, `code`, headings, bullet/numbered lists and ``` fenced notes (with a Copy button).
+  const inline = t => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[\s(])\*([^*\s][^*]*)\*(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>');
+  function md(src) {
+    const out = []; let list = null, para = [];
+    const flushP = () => { if (para.length) { out.push('<p>' + para.map(inline).join('<br>') + '</p>'); para = []; } };
+    const flushL = () => { if (list) { out.push('</' + list + '>'); list = null; } };
+    const lines = String(src || '').replace(/\r/g, '').split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const ln = lines[i];
+      if (/^\s*```/.test(ln)) {
+        flushP(); flushL(); const buf = [];
+        for (i++; i < lines.length && !/^\s*```/.test(lines[i]); i++) buf.push(lines[i]);
+        out.push('<div class="tai-note" data-note="' + esc(buf.join('\n').trim()) + '">' + esc(buf.join('\n').trim()) + '<button type="button" class="tai-copy">Copy</button></div>');
+        continue;
+      }
+      let m;
+      if ((m = ln.match(/^\s*#{1,4}\s+(.*)$/))) { flushP(); flushL(); out.push('<h4>' + inline(m[1]) + '</h4>'); }
+      else if ((m = ln.match(/^\s*[-*•]\s+(.*)$/))) { flushP(); if (list !== 'ul') { flushL(); out.push('<ul>'); list = 'ul'; } out.push('<li>' + inline(m[1]) + '</li>'); }
+      else if ((m = ln.match(/^\s*\d+[.)]\s+(.*)$/))) { flushP(); if (list !== 'ol') { flushL(); out.push('<ol>'); list = 'ol'; } out.push('<li>' + inline(m[1]) + '</li>'); }
+      else if (!ln.trim()) { flushP(); flushL(); }
+      else { flushL(); para.push(ln.trim()); }
+    }
+    flushP(); flushL();
+    return out.join('');
+  }
+  const add = (cls, text, html) => { const d = document.createElement('div'); d.className = cls; if (html) d.innerHTML = html; else d.textContent = text; msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight; return d; };
+  msgs.addEventListener('click', e => {
+    const btn = e.target.closest('.tai-copy'); if (!btn) return;
+    const text = btn.parentElement.dataset.note || '';
+    const done = () => { btn.textContent = 'Copied ✓'; setTimeout(() => { btn.textContent = 'Copy'; }, 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => {});
+    else { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (_) {} ta.remove(); }
+  });
+  add('a', '', md("Hi! I can **prioritise your queue**, explain what each request needs next, suggest **safe diagnostic checks**, and draft **diagnosis or work-performed notes** you can copy.\n\nMention a request ID such as `SV-XXXXXXXXXX` to discuss it in detail. I can read the queue but cannot change it."));
   const toggle = open => { panel.classList.toggle('open', open); fab.setAttribute('aria-expanded', String(open)); if (open) input.focus(); };
   fab.onclick = () => toggle(!panel.classList.contains('open'));
   root.querySelector('header button').onclick = () => toggle(false);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') toggle(false); });
   const chips = root.querySelector('.tai-chips');
-  ['Summarize my queue', 'What should I handle first?', 'Draft a diagnosis note for SV-', 'Safe checks for battery drain'].forEach(t => {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { input.value = t; input.focus(); }; chips.appendChild(b);
-  });
-  root.querySelector('form').onsubmit = async e => {
-    e.preventDefault(); const text = input.value.trim(); if (!text || busy) return;
+  const send = async text => {
+    text = (text || '').trim(); if (!text || busy) return;
     busy = true; input.value = ''; add('u', text); const wait = add('a', 'Thinking…');
     const r = await api('/api/technician/ai-chat', jsonOpts('POST', { message: text, history: hist.slice(-8) }));
-    if (r.ok) { wait.textContent = r.data.reply; hist.push({ role: 'user', content: text }, { role: 'assistant', content: r.data.reply }); }
-    else wait.textContent = '⚠ ' + (r.error || 'The assistant is unavailable.');
+    if (r.ok) {
+      wait.innerHTML = md(r.data.reply);
+      hist.push({ role: 'user', content: text }, { role: 'assistant', content: r.data.reply });
+      setChips((r.data.follow_ups || []).map(t => [t, true]));
+    } else { wait.classList.add('err'); wait.textContent = '⚠ ' + (r.error || 'The assistant is unavailable.'); }
     msgs.scrollTop = msgs.scrollHeight; busy = false;
   };
+  // Suggestion chips: full questions are sent with one tap; the starters that end in "SV-" wait for the request ID to be typed.
+  function setChips(list) {
+    chips.innerHTML = '';
+    list.forEach(([t, go]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = t;
+      b.onclick = () => { if (go) send(t); else { input.value = t; input.focus(); } };
+      chips.appendChild(b);
+    });
+  }
+  setChips([['Summarize my queue', true], ['What should I handle first?', true], ['Which customers are waiting for an update?', true], ['Draft a diagnosis note for SV-', false], ['Safe checks for battery drain', true]]);
+  root.querySelector('form').onsubmit = e => { e.preventDefault(); send(input.value); };
   setInterval(() => { const on = !!(typeof state !== 'undefined' && state.user && state.user.role === 'technician'); if (root.hidden === on) { root.hidden = !on; if (!on) toggle(false); } }, 800);
 })();
 </script>
