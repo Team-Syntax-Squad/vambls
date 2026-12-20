@@ -1092,6 +1092,134 @@ html,body{touch-action:manipulation}
   .road-track li.done::after{background-size:100% 100%}
   .road-track li:last-child::after{display:none}
 }
+
+/* ===== MOBILE CHAT FIX PACK: nothing clipped, thumb-friendly, keyboard-safe ===== */
+@media(max-width:900px){
+  /* chat header: title, device picker, then a 4-column button grid. All labels visible, none cut off */
+  .ai-card .ai-head{display:block!important;margin-bottom:8px!important}
+  .ai-card .ai-head h3{white-space:normal;font-size:15px;line-height:1.3;margin:0 0 8px;overflow:visible;text-overflow:clip;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .ai-card .ai-actions{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}
+  .ai-card .ai-actions select{grid-column:1/-1;width:100%!important;min-width:0!important;min-height:44px;text-overflow:ellipsis}
+  .ai-card .ai-actions .ai-act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:48px;padding:6px 2px!important;font-size:10.5px;line-height:1.15;text-align:center;white-space:normal;text-decoration:none}
+  .ai-card .ai-actions .ai-act .lbl{display:block!important;font-size:10.5px;font-weight:600;white-space:nowrap}
+  .ai-card .ai-actions #memToggleBtn{font-size:17px}
+  .ai-card .ai-actions #memToggleBtn b{font-size:10.5px}
+  .ai-card .ai-actions #memBtn{font-size:17px;position:relative}
+  .ai-card .ai-actions #memBtn .mem-count{position:absolute;top:2px;right:6px;min-width:17px;font-size:10px;line-height:17px;padding:0 4px}
+  .ai-card .ai-actions #clearChatBtn,.ai-card .ai-actions a.ai-act{font-size:17px}
+  /* short labels so 4 buttons always fit */
+  .ai-card .ai-actions a.ai-act .lbl{font-size:0}
+  .ai-card .ai-actions a.ai-act .lbl::after{content:"Call";font-size:10.5px}
+  .ai-card .ai-actions #clearChatBtn .lbl{font-size:0}
+  .ai-card .ai-actions #clearChatBtn .lbl::after{content:"Clear";font-size:10.5px}
+
+  /* the conversation takes all spare height; bubbles are easier to read */
+  .ai-card .chat-box{padding:10px 8px;border-radius:16px;gap:8px;scroll-padding-bottom:12px}
+  .msg-u,.msg-a{max-width:90%;font-size:14.5px;line-height:1.5}
+  .mem-chip{max-width:96%;margin-left:2px}
+
+  /* quick chips: visible scroll hint on the right edge, bigger tap size */
+  .ai-quick{-webkit-mask-image:linear-gradient(90deg,#000 90%,transparent);mask-image:linear-gradient(90deg,#000 90%,transparent);scroll-snap-type:x proximity;scrollbar-width:none;padding-right:20px}
+  .ai-quick::-webkit-scrollbar,.ai-card .svc-chips::-webkit-scrollbar{display:none}
+  .ai-quick .btn{scroll-snap-align:start;min-height:42px}
+  .ai-card .svc-chips{scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 90%,transparent);mask-image:linear-gradient(90deg,#000 90%,transparent)}
+  .ai-card .part-chip{min-height:38px}
+
+  /* composer: always pinned, big input, big send */
+  .ai-composer{position:relative;gap:8px;padding:8px 0 max(6px,env(safe-area-inset-bottom))!important;align-items:stretch;background:transparent}
+  .ai-composer input{flex:1 1 auto;min-height:48px;border-radius:14px;font-size:16px}
+  .ai-composer .btn{min-width:72px;min-height:48px;font-weight:700}
+  /* keep tall content (request form, confirmations) from pushing the chat off-screen */
+  .ai-card #confirmArea,.ai-card #assetConfirmArea{max-height:40dvh}
+}
+@media(max-width:360px){
+  .ai-card .ai-actions .ai-act .lbl,.ai-card .ai-actions a.ai-act .lbl::after,.ai-card .ai-actions #clearChatBtn .lbl::after{font-size:9.5px}
+  .msg-u,.msg-a{max-width:94%}
+}
+/* landscape phones: keep only the chat visible */
+@media(max-width:900px) and (orientation:landscape) and (max-height:520px){
+  #dashPage .topbar,.ai-card .ai-head h3,.ai-card .svc-widget,.ai-quick{display:none!important}
+  .ai-card .ai-actions{grid-template-columns:2fr repeat(4,1fr)!important}
+  .ai-card .ai-actions select{grid-column:auto}
+}
+/* reliable tap feedback; no 300ms delay, no text selection on buttons */
+.btn,.part-chip,button{-webkit-user-select:none;user-select:none}
+.btn:active,.part-chip:active{transform:scale(.97)}
+@media(prefers-reduced-motion:reduce){.btn:active,.part-chip:active{transform:none}}
+
+/* ===== MOBILE FIX PACK 2: Service tracking ===== */
+.trk-comp-main{min-width:0;flex:1 1 auto;overflow-wrap:anywhere}
+@media(max-width:700px){
+  /* request header: title on its own line, badges below, nothing squeezed */
+  .trk-head{flex-direction:column!important;align-items:stretch!important;gap:10px}
+  .trk-title h3{font-size:15px;line-height:1.35;margin:0 0 4px;overflow-wrap:anywhere}
+  .trk-badges{justify-content:flex-start!important}
+  /* progress roadmap: a clean vertical line that follows each step, however long the notes are */
+  .rm{padding:10px 4px 2px}
+  .rm-track{display:none}
+  .rm ol{gap:0!important}
+  .rm li{position:relative;align-items:flex-start!important;gap:12px!important;padding:0 4px 18px!important;min-width:0}
+  .rm li:last-child{padding-bottom:4px!important}
+  .rm li>div{min-width:0;padding-top:2px}
+  .rm li:not(:last-child)::after{content:"";position:absolute;left:21px;top:40px;bottom:2px;width:3px;border-radius:3px;background:rgba(255,255,255,.14)}
+  .rm li.done:not(:last-child)::after{background:linear-gradient(180deg,#22c55e,#06b6d4)}
+  .rm li.curr:not(:last-child)::after{background:linear-gradient(180deg,var(--primary),rgba(255,255,255,.14))}
+  .rm .dot{width:34px;height:34px;font-size:15px}
+  .rm b{font-size:13.5px}.rm small{font-size:11.5px;line-height:1.45;overflow-wrap:anywhere}
+  /* banners and the "ask for update" row stack neatly with full-width buttons */
+  .upd-row{padding:10px 12px;font-size:12.5px;line-height:1.5}
+  .upd-row>span{flex:1 1 100%}
+  .upd-row>.btn,.upd-form .btn{flex:1 1 100%;margin:0}
+  .upd-form input{flex:1 1 100%;min-width:0}
+  .upd-row .tgl{flex:1 1 100%}
+  .bill-banner{flex-direction:column;align-items:stretch!important}
+  .bill-btn{width:100%;min-height:46px}
+  /* cost estimate card: three compact step chips instead of three tall rows */
+  .vc-cost{padding:12px}
+  .vc-steps{grid-template-columns:repeat(3,1fr)!important;gap:6px}
+  .vc-steps li{flex-direction:column;align-items:center;text-align:center;gap:5px;padding:8px 4px}
+  .vc-steps li small{display:none}
+  .vc-steps li b{font-size:11.5px;line-height:1.25}
+  .vc-total b{font-size:22px}
+  /* timeline: a short scrollable box, so one long history never pushes everything else off-screen */
+  .trk-tl{max-height:200px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  /* each complaint: details first, status and actions underneath, buttons easy to tap */
+  .trk-comp{flex-direction:column!important;align-items:stretch!important;gap:10px!important}
+  .trk-comp-act{flex-shrink:1!important;justify-content:flex-start!important;gap:8px!important}
+  .trk-comp-act .btn{flex:1 1 130px;min-height:44px;justify-content:center;text-align:center}
+  .trk-comp-act .badge,.trk-comp-act .pill,.trk-comp-act .vc-chip{align-self:center}
+  #mainContent .card{padding:14px}
+  #mainContent h4{overflow-wrap:anywhere}
+}
+@media(max-width:380px){.vc-steps li b{font-size:10.5px}.trk-comp-act .btn{flex-basis:100%}}
+
+/* ===== Dashboard top bar branding (matches the landing page VAMBLS mark) ===== */
+.top-brand{display:none}
+@media(max-width:900px){
+  #dashPage .topbar{grid-template-areas:"menu brand" "acts acts"!important}
+  #dashPage .topbar:has(.search-pill:not([style*="hidden"])){grid-template-areas:"menu brand" "search search" "acts acts"!important}
+  #dashPage .top-brand{grid-area:brand;display:flex;align-items:center;gap:10px;min-width:0;color:#fff;text-decoration:none;-webkit-tap-highlight-color:transparent}
+  #dashPage .top-brand img{width:34px;height:34px;border-radius:10px;object-fit:cover;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 6px 18px rgba(124,58,237,.45)}
+  #dashPage .top-brand .tb-name{font:800 21px Sora,Outfit,sans-serif;letter-spacing:.06em;line-height:1;background:linear-gradient(90deg,#fff,#c4b5fd 60%,#7dd3fc);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#fff}
+  #dashPage .top-brand .tb-sub{margin-left:auto;min-width:0;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;font-weight:600;color:#aeb9df;text-align:right}
+  #dashPage .top-brand .tb-sub:empty{display:none}
+}
+
+/* ===== Top bar brand on desktop too, plus a "V" badge whenever logo.jpg is missing ===== */
+@media(min-width:901px){
+  #dashPage .top-brand{display:flex;align-items:center;gap:12px;margin-right:auto;min-width:0;color:#fff;text-decoration:none;cursor:pointer}
+  #dashPage .top-brand img,#dashPage .top-brand .logo-fb{width:38px;height:38px;border-radius:11px;object-fit:cover;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 6px 20px rgba(124,58,237,.45)}
+  #dashPage .top-brand .tb-name{font:800 24px Sora,Outfit,sans-serif;letter-spacing:.07em;line-height:1;background:linear-gradient(90deg,#fff,#c4b5fd 60%,#7dd3fc);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#fff}
+  #dashPage .top-brand .tb-sub{padding-left:12px;border-left:1px solid rgba(190,202,255,.3);font-size:13px;font-weight:600;color:#aeb9df;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #dashPage .top-brand .tb-sub:empty{display:none}
+  #dashPage .topbar{justify-content:space-between}
+}
+.logo-fb{display:inline-grid;place-items:center;border-radius:10px;background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff;font:800 18px Sora,Outfit,sans-serif;flex:none}
+#sidebar .logo-fb{width:32px;height:32px}
+
+/* ===== Logo fits its frame everywhere: rounded square, no light ring, no stray background ===== */
+img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fit:contain!important;background:transparent!important;border:0!important}
+.avatar-img[data-logo],#topAvatar[data-logo]{border-radius:22%!important}
 </style>
 </head>
 <body>
@@ -1360,6 +1488,7 @@ html,body{touch-action:manipulation}
   <main>
     <div class="topbar">
       <button class="btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar"><span class="bars"><i></i><i></i><i></i></span></button>
+      <a class="top-brand" id="topBrand" href="#" role="button" aria-label="VAMBLS home" onclick="event.preventDefault();(document.querySelector('#sidebar .nav-item[data-tab=overview]')||{click(){}}).click()"><img src="/media/logo.jpg" alt="" /><span class="tb-name">VAMBLS</span><span class="tb-sub" id="topBrandSub"></span></a>
       <input class="search-pill" id="globalSearch" placeholder="🔍 Search..." aria-label="Search" oninput="filterLiveSearch()" />
       <div style="display:flex; gap:12px; align-items:center;">
         <button class="btn" style="font-size:12px;" onclick="window.location.hash=''; logout()">⇄ Log out &amp; switch service</button>
@@ -3111,7 +3240,9 @@ html,body{touch-action:manipulation}
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
       if (state.user.role === 'customer' && ['overview', 'tracking'].includes(state.activeTab)) {
-        renderCustomerTab(state.activeTab);
+        if (Date.now() - (window.__lastTouchScroll || 0) < 4000 || document.querySelector('.svc-ov,#svcOverlay,#fbOverlay,#clrOverlay,#memOverlay')) return;   // never redraw under a moving finger or an open popup
+        const sc = document.querySelector('#dashPage .content'), top = sc ? sc.scrollTop : 0;
+        Promise.resolve(renderCustomerTab(state.activeTab)).then(() => { const c2 = document.querySelector('#dashPage .content'); if (c2 && top) c2.scrollTop = top; });
       } else if (state.user.role === 'customer') {
         refreshDash();   // other tabs are not redrawn, but a newly delivered service should still trigger the feedback popup
       } else if (state.user.role === 'technician') {
@@ -3400,10 +3531,10 @@ html,body{touch-action:manipulation}
             <h3>${cfg.icon} ${esc(state.companyName)} AI (${esc(state.category)})</h3>
             <div class="ai-actions" style="display:flex; gap:8px; align-items:center;">
               <select id="aiAssetSelect" style="margin:0; width:auto; min-width:190px;" onchange="state.selectedAssetId = this.selectedOptions[0]?.dataset.id || ''">${assetOpts}</select>
-              <button id="memToggleBtn" class="btn mem-toggle ${state.memoryOn === false ? 'off' : 'on'}" type="button" title="Demo switch: turn memory off to see the assistant without memory" onclick="toggleMemory()">🧠<span class="lbl"> Memory</span> <b>${state.memoryOn === false ? 'OFF' : 'ON'}</b></button>
-              <button id="memBtn" class="btn" type="button" style="display:none;" aria-label="Your service memory" title="Your service memory (private to you)" onclick="openMemory()">🧠<span class="lbl"> Memory</span> <span class="mem-count" id="memCount"></span></button>
-              <button id="clearChatBtn" class="btn" aria-label="Clear chat" title="Clear chat" onclick="openClearChat()">🧹<span class="lbl"> Clear chat</span></button>
-              <a href="tel:${esc((d.support_phone||'').replace(/\s+/g,''))}" class="btn" aria-label="Call Service Center" title="Call Service Center">📞<span class="lbl"> Call Service Center</span></a>
+              <button id="memToggleBtn" class="btn mem-toggle ai-act ${state.memoryOn === false ? 'off' : 'on'}" type="button" title="Demo switch: turn memory off to see the assistant without memory" onclick="toggleMemory()">🧠<span class="lbl"> Memory</span> <b>${state.memoryOn === false ? 'OFF' : 'ON'}</b></button>
+              <button id="memBtn" class="btn ai-act" type="button" style="display:none;" aria-label="Your service memory" title="Your service memory (private to you)" onclick="openMemory()">🧠<span class="lbl"> Memory</span> <span class="mem-count" id="memCount"></span></button>
+              <button id="clearChatBtn" class="btn ai-act" aria-label="Clear chat" title="Clear chat" onclick="openClearChat()">🧹<span class="lbl"> Clear chat</span></button>
+              <a href="tel:${esc((d.support_phone||'').replace(/\s+/g,''))}" class="btn ai-act" aria-label="Call Service Center" title="Call Service Center">📞<span class="lbl"> Call Service Center</span></a>
             </div>
           </div>
           ${buildServiceIntakeWidget()}
@@ -3413,7 +3544,7 @@ html,body{touch-action:manipulation}
           <div id="raiseReqTip" class="nudge-tip" style="${state.requestNudge && !state.composeOpen ? '' : 'display:none;'}">👇 Tap the blinking <b>📝 Raise service request</b> button below and fill in your issue.</div>
           <div class="ai-quick" style="display:flex; gap:8px; margin-bottom:10px; align-items:center;">${buttons}<button id="raiseReqBtn" class="btn btn-primary ${state.requestNudge && !state.composeOpen ? 'nudge' : ''}" onclick="startServiceRequestFlow()">📝 Raise service request</button></div>
           <div class="ai-composer" style="display:flex; gap:8px;">
-            <input id="aiInput" style="margin:0;" placeholder="${esc(cfg.chatHint)}" onkeydown="if(event.key==='Enter') sendAI()" />
+            <input id="aiInput" style="margin:0;" placeholder="${esc(cfg.chatHint)}" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" onkeydown="if(event.key==='Enter' && !event.isComposing) sendAI()" />
             <button id="aiSendBtn" class="btn btn-primary" onclick="sendAI()" ${state.chatBusy ? 'disabled' : ''}>Send</button>
           </div>
         </div>`;
@@ -3427,9 +3558,9 @@ html,body{touch-action:manipulation}
         const filtered = r.complaints.filter(c => !q || c.title.toLowerCase().includes(q) || c.id.toLowerCase().includes(q) || String(r.id || '').toLowerCase().includes(q));
         return `
         <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <div><h3>${esc(r.id)} — ${esc(r.asset_name)} (${esc(r.category)})</h3><span style="font-size:11px; color:var(--muted);">Created: ${esc(r.created_at)} • Updated: ${esc(r.updated_at)}</span><div style="font-size:12px;margin-top:5px;color:var(--muted);">${r.intake_mode === 'pickup' ? '🚚 Company pickup' : '🏢 Centre drop-off'} • ${esc(r.intake_status || 'Received')} • Preferred slot: ${esc(r.service_slot || 'To be coordinated')}</div></div>
-            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">${r.cost && (r.cost.items || []).length ? `<span class="badge ${r.cost.is_final ? 'b-Resolved' : 'b-Pending'}">${r.cost.is_final ? 'Final bill' : 'Estimate'} ${VC.inr(r.cost.total)}</span>` : ''}<span class="badge b-Verification">${r.progress}% Complete</span></div>
+          <div class="trk-head" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <div class="trk-title"><h3>${esc(r.id)} — ${esc(r.asset_name)} (${esc(r.category)})</h3><span style="font-size:11px; color:var(--muted);">Created: ${esc(r.created_at)} • Updated: ${esc(r.updated_at)}</span><div style="font-size:12px;margin-top:5px;color:var(--muted);">${r.intake_mode === 'pickup' ? '🚚 Company pickup' : '🏢 Centre drop-off'} • ${esc(r.intake_status || 'Received')} • Preferred slot: ${esc(r.service_slot || 'To be coordinated')}</div></div>
+            <div class="trk-badges" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">${r.cost && (r.cost.items || []).length ? `<span class="badge ${r.cost.is_final ? 'b-Resolved' : 'b-Pending'}">${r.cost.is_final ? 'Final bill' : 'Estimate'} ${VC.inr(r.cost.total)}</span>` : ''}<span class="badge b-Verification">${r.progress}% Complete</span></div>
           </div>
           ${buildLaptopPipeline(r)}
           ${r.confirmed_at || r.pipeline_stage === 'Delivered' ? '' : `<div class="upd-row"><span>⏳ <b>Waiting for the service centre to confirm your request.</b> This tracker starts updating step by step as soon as they confirm.</span></div>`}
@@ -3442,20 +3573,20 @@ html,body{touch-action:manipulation}
               : `<button class="btn" onclick="state.updOpen='${esc(r.id)}';state.updDraft='';renderCustomerTab('tracking')">🔔 Ask for status update</button>`}</div>`)}
           ${billBannerHtml(r)}
           ${VC.costCardHtml(r)}
-          <div class="v-timeline" style="margin-bottom:14px; padding:12px; background:#f8fafc; border-radius:10px;">
+          <div class="v-timeline trk-tl" style="margin-bottom:14px; padding:12px; background:#f8fafc; border-radius:10px;">
             ${(r.timeline || []).map(t => `<div class="v-step"><span class="v-dot done"></span><div><strong>${esc(t.stage_label)}</strong> <span style="color:var(--muted); font-size:11px;">(${esc(t.created_at)})</span> — ${esc(t.note)}</div></div>`).join('')}
           </div>
           <h4 style="margin-bottom:8px;">Individual Complaint Checklist</h4>
           ${filtered.map(c => `
-            <div style="padding:12px; background:#f8fafc; border:1px solid var(--border); border-radius:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
-              <div>
+            <div class="trk-comp" style="padding:12px; background:#f8fafc; border:1px solid var(--border); border-radius:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+              <div class="trk-comp-main">
                 <span style="font-size:11px; color:var(--primary); font-weight:700;">${esc(c.id)}</span> — <strong>${esc(c.title)}</strong>
                 <div style="font-size:11px; color:var(--muted);">Raised: ${esc(c.created_at)} • Last Update: ${esc(c.updated_at)}</div>
                 ${c.diagnosis ? `<div style="font-size:12px; color:#334155; margin-top:3px;">Diagnosis: ${esc(c.diagnosis)}</div>` : ''}
                 ${c.work_performed ? `<div style="font-size:12px; color:#334155; margin-top:3px;">Technician Fix: ${esc(c.work_performed)}</div>` : ''}
                 ${c.parts_needed && (c.status === 'Needs Parts' || c.parts_approval) ? `<div style="font-size:12px; margin-top:3px; opacity:.95;">🧩 Parts needed: ${esc(c.parts_needed)}${c.parts_cost != null ? ` — <b>${VC.inr(c.parts_cost)}</b>` : ''}${c.parts_approval ? ` <span class="pill ${c.parts_approval === 'Approved' ? 'ok' : c.parts_approval === 'Declined' ? 'bad' : 'warn'}">${esc(c.parts_approval)}</span>` : ''}</div>` : ''}
               </div>
-              <div style="display:flex; gap:8px; align-items:center; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end;">
+              <div class="trk-comp-act" style="display:flex; gap:8px; align-items:center; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end;">
                 ${VC.complaintPriceHtml(c)}<span class="badge b-${esc(c.status.split(' ')[0])}">${esc(c.status)}</span>
                 ${c.status === 'Needs Parts' ? partsActionsHtml(c) : ''}
                 ${c.status === 'Verification Pending' ? `
@@ -5497,6 +5628,106 @@ html,body{touch-action:manipulation}
   setChips([['Summarize my queue', true], ['What should I handle first?', true], ['Which customers are waiting for an update?', true], ['Draft a diagnosis note for SV-', false], ['Safe checks for battery drain', true]]);
   root.querySelector('form').onsubmit = e => { e.preventDefault(); send(input.value); };
   setInterval(() => { const on = !!(typeof state !== 'undefined' && state.user && state.user.role === 'technician'); if (root.hidden === on) { root.hidden = !on; if (!on) toggle(false); } }, 800);
+})();
+</script>
+
+<script>
+(() => {
+  // Mobile chat reliability: taps on Send / quick chips must never be lost when the keyboard closes and the layout shifts.
+  const keepFocus = e => {
+    const t = e.target.closest && e.target.closest('#aiSendBtn,.ai-quick .btn,.ai-card .part-chip');
+    if (!t) return;
+    if (document.activeElement && document.activeElement.id === 'aiInput') e.preventDefault();   // keeps the keyboard open, no layout jump
+  };
+  document.addEventListener('pointerdown', keepFocus, { passive: false });
+  document.addEventListener('mousedown', keepFocus);
+  // After a message is sent, keep typing without re-tapping the field
+  document.addEventListener('click', e => {
+    if (e.target.closest && e.target.closest('#aiSendBtn')) setTimeout(() => { const i = document.getElementById('aiInput'); if (i && matchMedia('(max-width:900px)').matches) i.focus({ preventScroll: true }); }, 0);
+  });
+  // Keep the newest message in view whenever the chat area changes size (keyboard, rotation, new bubbles)
+  const watch = () => {
+    const box = document.getElementById('chatBox');
+    if (!box || box._ro) return;
+    if ('ResizeObserver' in window) { box._ro = new ResizeObserver(() => { box.scrollTop = box.scrollHeight; }); box._ro.observe(box); }
+  };
+  new MutationObserver(watch).observe(document.getElementById('mainContent') || document.body, { childList: true, subtree: true });
+  watch();
+})();
+</script>
+
+<script>
+(() => {   // remember when the person last scrolled, so the 10-second auto-refresh never redraws under a moving finger
+  const mark = () => { window.__lastTouchScroll = Date.now(); };
+  document.addEventListener('touchmove', mark, { passive: true, capture: true });
+  document.addEventListener('scroll', mark, { passive: true, capture: true });
+})();
+</script>
+
+<script>
+(() => {
+  const set = () => { const el = document.getElementById('topBrandSub'); if (!el || typeof state === 'undefined') return; const n = (state.user && state.user.role === 'customer' && state.companyName) || ''; if (el.textContent !== n) el.textContent = n; };
+  setInterval(set, 1500); document.addEventListener('visibilitychange', set);
+})();
+</script>
+
+<script>
+(() => {   // if /media/logo.jpg is missing on the server, show a gradient "V" badge instead of a broken-image icon
+  document.addEventListener('error', e => {
+    const im = e.target;
+    if (!im || im.tagName !== 'IMG' || !/\/media\/logo\.jpg/.test(im.getAttribute('src') || '') || im.dataset.fb) return;
+    im.dataset.fb = '1';
+    const b = document.createElement('span'); b.className = 'logo-fb'; b.setAttribute('aria-hidden', 'true'); b.textContent = 'V';
+    if (im.id === 'topAvatar') { im.style.visibility = 'hidden'; return; }
+    if (im.classList.contains('avatar-img')) { im.replaceWith(b); b.style.cssText = 'width:44px;height:44px;border-radius:50%'; return; }
+    im.replaceWith(b);
+  }, true);
+  // images that already failed before this script ran
+  document.querySelectorAll('img[src*="/media/logo.jpg"]').forEach(im => { if (im.complete && !im.naturalWidth) im.dispatchEvent(new Event('error')); });
+})();
+</script>
+
+<script>
+(() => {
+  // The logo artwork is a dark rounded square sitting inside a light margin. Trim that margin once (in the browser)
+  // and reuse the trimmed picture for every logo on the page, so it fills its frame with clean rounded corners.
+  const SRC = '/media/logo.jpg';
+  let ready = null, trimmed = null;
+  const trim = () => ready || (ready = new Promise(resolve => {
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const w = im.naturalWidth, h = im.naturalHeight; if (!w || !h) return resolve(null);
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+        const d = g.getImageData(0, 0, w, h).data;
+        const dark = (x, y) => { const i = (y * w + x) * 4; return d[i + 3] > 128 && (.299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]) < 110; };
+        const col = new Array(w).fill(0), row = new Array(h).fill(0);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (dark(x, y)) { col[x]++; row[y]++; }
+        const tx = Math.max(2, h * .04), ty = Math.max(2, w * .04);   // a column/row counts only if it has real artwork in it
+        let x0 = 0, x1 = w - 1, y0 = 0, y1 = h - 1;
+        while (x0 < x1 && col[x0] < tx) x0++; while (x1 > x0 && col[x1] < tx) x1--;
+        while (y0 < y1 && row[y0] < ty) y0++; while (y1 > y0 && row[y1] < ty) y1--;
+        const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+        if (bw < w * .3 || bh < h * .3 || (bw > w * .96 && bh > h * .96)) return resolve(null);   // nothing to trim, or detection unsure: keep the original
+        const side = Math.max(bw, bh), inset = Math.round(side * .012);
+        const sx = Math.round(x0 + bw / 2 - side / 2) + inset, sy = Math.round(y0 + bh / 2 - side / 2) + inset, ss = side - inset * 2;
+        const N = Math.min(256, ss), o = document.createElement('canvas'); o.width = o.height = N;
+        const q = o.getContext('2d'), r = N * .22;
+        q.beginPath(); q.moveTo(r, 0); q.arcTo(N, 0, N, N, r); q.arcTo(N, N, 0, N, r); q.arcTo(0, N, 0, 0, r); q.arcTo(0, 0, N, 0, r); q.closePath(); q.clip();
+        q.drawImage(im, sx, sy, ss, ss, 0, 0, N, N);
+        resolve(o.toDataURL('image/png'));
+      } catch (e) { resolve(null); }
+    };
+    im.onerror = () => resolve(null);
+    im.src = SRC;
+  }));
+  const apply = () => {
+    if (!trimmed) return;
+    document.querySelectorAll('img[src*="/media/logo.jpg"]').forEach(im => { im.src = trimmed; im.dataset.logo = '1'; });
+  };
+  trim().then(u => { trimmed = u; apply(); });
+  new MutationObserver(apply).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
 })();
 </script>
 </body>
