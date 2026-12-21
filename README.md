@@ -164,8 +164,8 @@ Seeded from `catalog_seed.json`: **472 models** across Laptop (182), Petrol 2W (
 
 ```
 ┌───────────────────────────────┐
-│   Frontend (single page app)  │   index.html
-│   Customer · Technician · Admin│
+│  Frontend (single page app)   │   index.html
+│ Customer · Technician · Admin │
 └──────────────┬────────────────┘
                │  REST / JSON  (Bearer token)
 ┌──────────────▼────────────────┐
