@@ -26,7 +26,7 @@ An AI-powered, multi-service complaint and repair management platform with per-c
 1. [About the Project](#-about-the-project)
 2. [Live Demo](#-live-demo)
 3. [Screenshots](#%EF%B8%8F-screenshots)
-4. [Key Features](#-key-features)
+4. [Key Features](#-key-features) ([Billing](#-billing-and-pdf-bills))
 5. [Architecture](#%EF%B8%8F-architecture)
 6. [Tech Stack](#-tech-stack)
 7. [Project Structure](#-project-structure)
@@ -42,9 +42,9 @@ An AI-powered, multi-service complaint and repair management platform with per-c
 
 ## 📖 About the Project
 
-**VAMBLS** is a single platform where customers can raise service complaints for **multiple service companies**, chat with an **AI assistant** that remembers their devices and history, track every repair through a clear pipeline, and see exactly what they will pay at each step.
+**VAMBLS** is a single platform where customers can raise service complaints for **multiple service companies**, chat with an **AI assistant** that remembers their devices and history, track every repair through a clear pipeline, and see exactly what they will pay at each step. When the service is completed, they can download a branded **PDF bill**.
 
-Instead of repeating the same details on every call, the customer describes the problem once. The AI helps collect the details, the customer confirms the service request, and the technician receives a structured complaint. The customer sees a live roadmap and a transparent cost breakdown from estimate to final bill.
+Instead of repeating the same details on every call, the customer describes the problem once. The AI helps collect the details, the customer confirms the service request, and the technician receives a structured complaint. The customer sees a live roadmap and a transparent cost breakdown from estimate to final bill, which can be downloaded as a PDF after the service is completed.
 
 ### Services on the platform
 
@@ -82,6 +82,12 @@ Instead of repeating the same details on every call, the customer describes the 
 |:---:|
 | ![Service Tracker](05-service-tracker.jpeg) |
 
+### Service bill (PDF)
+
+<div align="center">
+  <img src="10-service-bill.jpeg" alt="Sample VAMBLS PDF service bill" width="520"/>
+</div>
+
 ### Technician portal
 
 | Technician Queue & Price Panel |
@@ -110,8 +116,23 @@ Instead of repeating the same details on every call, the customer describes the 
 - **Transparent cost card** that moves from *Estimate → Quoted → Final*, with parts approval before repair starts
 - **Parts request alerts** on the dashboard with Approve / Decline buttons, a pop-up message and menu badges (also shown in the Service Tracker)
 - **Live updates** without a manual refresh
-- **PDF bill** download once a service is delivered
-- **Feedback and ratings** after delivery, plus in-app notifications
+- **PDF bill** download once a service is delivered ([details](#-billing-and-pdf-bills))
+- **Feedback and ratings** pop-up after delivery, plus in-app notifications
+
+### 🧾 Billing and PDF bills
+Once a service reaches **Delivered**, the bill is ready. A service can be completed only after the product is received and the customer has confirmed every repair.
+
+- **Download** from the completion banner in Service Tracker or from the post-service feedback pop-up
+- **Contents:** bill number (`VB-<request id>`), date, service company, customer details, product, intake type (centre drop-off or company pickup), each issue with the work done and its amount, the total, and collection instructions (plus the support phone number, if one is configured)
+- **Clear amounts:** free items show as *No charge*, and items without a price show as *To be quoted*
+- **Access control:** customers can download only their own bills; technicians and admins can access any bill through the API
+- **Generated on demand** with ReportLab; the download is sent with `Cache-Control: no-store`
+
+### 🎨 User interface
+- Animated introduction on the landing page and a splash loader
+- Skeleton loading screens, button spinners and a typing indicator in chat
+- Collapsible sidebar on desktop and a slide-in drawer on phones
+- Touch-friendly mobile layout, with reduced animation for users who prefer reduced motion
 
 ### 🛠️ Technician portal
 - Live **work queue** across services that refreshes automatically, with assign and stage controls
@@ -126,6 +147,7 @@ Instead of repeating the same details on every call, the customer describes the 
 - **AI Analysis** dashboard and reviewed **shared-solutions** queue
 - **Product & Price List** manager (add/edit models, bulk price edit, copy and adjust prices)
 - **Server Config** for API keys, saved encrypted
+- **Demo mode** that adds sample customers with history and removes them again without touching real accounts
 
 ### 🤖 AI and memory
 - **Groq LLM** (`openai/gpt-oss-120b`) powers the customer and technician assistants
@@ -196,7 +218,7 @@ vambls/
 ├── .gitignore
 ├── logo.jpg              # Platform logo
 ├── service_comp*.jpeg    # Service company images
-└── 01-…09-*.jpeg         # README screenshots
+└── 01-…10-*.jpeg         # README screenshots
 ```
 
 ---
@@ -301,9 +323,10 @@ Interactive docs are available at `/docs` when `ENABLE_DOCS=true`.
 | Catalog | `GET /api/catalog/models`, `GET /api/catalog/issues` |
 | AI | `POST /api/ai/chat`, `POST /api/ai/chat/clear`, `GET /api/memory/recall` |
 | Requests | `POST /api/requests/confirm`, `POST /api/customer/parts-decision`, `POST /api/feedback` |
-| Technician | `GET /api/technician/queue`, `POST /api/technician/update`, `POST /api/tech/walk-in` |
+| Billing | `GET /api/requests/{request_id}/bill` (PDF) |
+| Technician | `GET /api/technician/queue`, `POST /api/technician/update`, `POST /api/technician/stage`, `POST /api/tech/walk-in` |
 | Status | `GET /api/health`, `GET /api/sync` |
-| Admin | `/api/admin/overview`, `/api/admin/users/*`, `/api/admin/catalog/*`, `/api/admin/solutions` |
+| Admin | `/api/admin/overview`, `/api/admin/users/*`, `/api/admin/catalog/*`, `/api/admin/solutions`, `/api/admin/analytics`, `/api/admin/demo` |
 
 ---
 
@@ -401,6 +424,7 @@ Thanks to everyone who helped build VAMBLS:
 
 ## 🗺️ Roadmap
 
+- [x] Downloadable PDF service bills
 - [ ] Payment gateway for final bills
 - [ ] SMS / WhatsApp notifications
 - [x] PostgreSQL storage for permanent data
