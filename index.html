@@ -1237,6 +1237,15 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
   .cb-opt{padding:12px 12px;font-size:14px;min-height:46px}          /* easy to tap with a thumb */
 }
 </style>
+<style>
+.parts-alert{border:2px solid #d97706;background:#fffbeb;color:#451a03;border-radius:14px;padding:14px;margin-bottom:16px}
+.parts-alert.calm{border-color:#2563eb;background:#eff6ff;color:#172554}
+.parts-alert p{margin:4px 0;font-size:13px}
+.parts-alert .pa-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;background:#fff;color:#1f2937;border-radius:10px;padding:10px;margin:8px 0;font-size:13px}
+.parts-alert .pa-act{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.parts-alert .btn:not(.btn-primary){background:#1f2937 !important;color:#fff !important;border-color:#1f2937 !important}
+#sidebar .nav-badge{margin-left:auto;flex-shrink:0;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#dc2626;color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+</style>
 </head>
 <body>
 <div id="bootSplash" role="status" aria-label="Loading VAMBLS"><div class="vl2"><div class="orb"><i></i><i></i><i></i><b></b></div><span>VAMBLS</span></div></div>
@@ -3268,30 +3277,97 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
   document.addEventListener('visibilitychange', techRefreshNow);
   window.addEventListener('focus', techRefreshNow);
 
+  const SYNC_MS = 2500;
+  let syncSeen = null, syncBusy = false;
+
+  // Only real typing or an open list blocks a redraw; a focused button or switch does not.
+  function isTypingInPage() {
+    const el = document.activeElement;
+    if (!el || !el.closest || !el.closest('#mainContent')) return false;
+    if (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') return true;
+    return el.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit', 'file'].includes(el.type);
+  }
+
+  // Asks the server for a tiny version string and reloads the screen only when it changed.
+  async function syncNow() {
+    if (syncBusy || document.hidden || !state.user || !['customer', 'technician'].includes(state.user.role)) return;
+    syncBusy = true;
+    try {
+      const res = await __apiFetchCore('/api/sync');   // no loading spinner for background checks
+      if (!res.ok || !state.user) return;
+      const version = state.user.id + ':' + (await res.json()).version;
+      if (version === syncSeen) return;
+      if (state.user.role === 'technician') { syncSeen = version; await renderTechView(true); return; }
+      const redraws = ['overview', 'tracking', 'notifications'].includes(state.activeTab);
+      const busy = Date.now() - (window.__lastTouchScroll || 0) < 1500 || isTypingInPage()
+        || document.querySelector('.svc-ov,#svcOverlay,#fbOverlay,#clrOverlay,#memOverlay');
+      if (redraws && !busy) {
+        const sc = document.querySelector('#dashPage .content'), top = sc ? sc.scrollTop : 0;
+        await renderCustomerTab(state.activeTab);
+        const c2 = document.querySelector('#dashPage .content'); if (c2 && top) c2.scrollTop = top;
+        syncSeen = version;
+      } else {
+        await refreshDash();               // badges and alerts update even while the screen is not redrawn
+        if (!redraws) syncSeen = version;  // otherwise redraw on a later check, once the customer stops typing
+      }
+    } catch (e) { /* the next check retries */ } finally { syncBusy = false; }
+  }
+  document.addEventListener('visibilitychange', syncNow);
+
   function startLiveSync() {
     if (liveSyncTimer) clearInterval(liveSyncTimer);
-    let liveTick = 0;
+    syncSeen = null;
+    let tick = 0;
     liveSyncTimer = setInterval(() => {
       if (document.hidden || !state.user) return;
-      liveTick++;
-      // The technician queue polls every 5s. renderTechView itself skips a redraw only while a text box inside the queue is being typed in.
-      if (state.user.role === 'technician') { renderTechView(true); return; }
-      if (liveTick % 2) return;   // other roles keep the 10s rhythm
-      const tag = document.activeElement?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-
-      if (state.user.role === 'customer' && ['overview', 'tracking'].includes(state.activeTab)) {
-        if (Date.now() - (window.__lastTouchScroll || 0) < 4000 || document.querySelector('.svc-ov,#svcOverlay,#fbOverlay,#clrOverlay,#memOverlay')) return;   // never redraw under a moving finger or an open popup
-        const sc = document.querySelector('#dashPage .content'), top = sc ? sc.scrollTop : 0;
-        Promise.resolve(renderCustomerTab(state.activeTab)).then(() => { const c2 = document.querySelector('#dashPage .content'); if (c2 && top) c2.scrollTop = top; });
-      } else if (state.user.role === 'customer') {
-        refreshDash();   // other tabs are not redrawn, but a newly delivered service should still trigger the feedback popup
-      } else if (state.user.role === 'technician') {
-        renderTechView(true);
-      } else if (state.user.role === 'admin' && ['overview', 'sessions', 'logs', 'complaints'].includes(state.adminTab)) {
-        renderAdminView(state.adminTab, null, false);
+      tick++;
+      syncNow();
+      if (state.user.role === 'technician' && tick % 6 === 0) renderTechView(true);   // catches a redraw skipped while typing
+      if (state.user.role === 'admin' && tick % 4 === 0 && ['overview', 'sessions', 'logs', 'complaints'].includes(state.adminTab)) {
+        const tag = document.activeElement?.tagName;
+        if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') renderAdminView(state.adminTab, null, false);
       }
-    }, 5000);   // technician every 5s; customer and admin every 10s (liveTick % 2)
+    }, SYNC_MS);
+  }
+
+  // ----- Parts requests: dashboard alert, menu badges and a pop-up message -----
+  const partsSeen = new Set();
+  function partsRequests(d) {
+    const out = [];
+    ((d && d.requests) || []).forEach(r => (r.complaints || []).forEach(c => {
+      if (c.status === 'Needs Parts' && c.parts_approval) out.push({ r, c });
+    }));
+    return out;
+  }
+  function partsAlertHtml(d) {
+    const list = partsRequests(d);
+    if (!list.length) return '';
+    const waiting = list.filter(x => x.c.parts_approval === 'Pending').length;
+    return `<div class="parts-alert ${waiting ? '' : 'calm'}" role="alert">
+      <h4>🧩 ${waiting ? `Action needed: approve ${waiting} part request${waiting > 1 ? 's' : ''}` : 'Parts requested by your technician'}</h4>
+      ${waiting ? '<p>The repair is waiting for your decision.</p>' : ''}
+      ${list.map(({ r, c }) => `<div class="pa-row"><div><b>${esc(c.title)}</b><br><small>${esc(r.id)} · ${esc(r.asset_name)}</small><br>
+        <span>Parts: ${esc(c.parts_needed || 'Replacement parts')}${c.parts_cost != null ? ' · <b>' + VC.inr(c.parts_cost) + '</b>' : ''}</span></div>
+        <div class="pa-act">${partsActionsHtml(c)}</div></div>`).join('')}
+      <button class="btn" onclick="renderCustomerTab('tracking')">Open Service Tracker →</button></div>`;
+  }
+  function updateLiveAlerts() {
+    if (!state.user || state.user.role !== 'customer' || !state.dash) return;
+    const pending = partsRequests(state.dash).filter(x => x.c.parts_approval === 'Pending');
+    const counts = { overview: pending.length, tracking: pending.length, notifications: (state.dash.stats || {}).unread_notifications || 0 };
+    document.querySelectorAll('#sidebar .nav-item[data-tab]').forEach(btn => {
+      const n = counts[btn.dataset.tab] || 0;
+      let b = btn.querySelector('.nav-badge');
+      if (!n) { if (b) b.remove(); return; }
+      if (!b) { b = document.createElement('span'); b.className = 'nav-badge'; btn.appendChild(b); }
+      b.textContent = n;
+    });
+    pending.forEach(({ r, c }) => {
+      const key = `${state.user.id}:${c.id}:${c.parts_needed}:${c.parts_cost}`;
+      if (partsSeen.has(key)) return;
+      partsSeen.add(key);
+      toast(`Your technician needs parts for ${r.id}. Please approve or decline.`, 'ok');
+    });
   }
 
   const navLbl = l => {
@@ -3374,6 +3450,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
       callBtn.textContent = `📞 Call ${state.dash.support_phone}`;
       callBtn.style.display = '';
     }
+    updateLiveAlerts();
     setTimeout(maybePromptFeedback, 250);   // after a delivered service: ask for a rating (can be skipped)
     return true;
   }
@@ -3504,6 +3581,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     if (tab === 'overview') {
       const latestReq = d.requests[0];
       el.innerHTML = `
+        ${partsAlertHtml(d)}
         <div class="welcome-banner">
           <div>
             <p style="font-size:12px; opacity:0.85; margin-bottom:4px;">${cfg.icon} ${esc(state.companyName)} (${esc(state.category)})</p>
@@ -4644,7 +4722,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
       if (!r.ok) toast(r.error);
       else toast(approve ? 'Parts approved. The technician can start the repair.' : 'Parts declined. The repair stays on hold.', 'ok');
     } finally { partsBusy.delete(cid); }
-    if (state.user) renderCustomerTab('tracking');
+    if (state.user) renderCustomerTab(state.activeTab === 'overview' ? 'overview' : 'tracking');
   }
   async function toggleAutoParts(rid, enabled) {
     const key = 'auto-' + rid;
