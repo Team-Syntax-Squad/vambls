@@ -27,6 +27,7 @@ from dotenv import load_dotenv
 from pydantic import BaseModel
 from groq import Groq
 from hindsight_client import Hindsight
+from db import PgConnection
 
 # On Render, set DB_PATH to a file on the persistent disk (for example /var/data/VAMBLS.db) so data survives redeploys.
 DB_PATH = os.getenv("DB_PATH", "").strip() or "VAMBLS.db"
@@ -36,6 +37,12 @@ os.makedirs(_db_dir, exist_ok=True)
 
 # A25: real environment variables win; inline comments are handled by python-dotenv.
 load_dotenv(".env", override=False, interpolate=False)
+
+# Permanent storage. On Render set DATABASE_URL (PostgreSQL); without it data lives in a local file that Render erases.
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+if not DATABASE_URL and os.getenv("RENDER"):
+    print("[DATA LOSS WARNING] DATABASE_URL is not set. Accounts and data will be ERASED when this Render service "
+          "sleeps, restarts or redeploys.", flush=True)
 
 PLACEHOLDER_RE = re.compile(r"^(your[_\- ]|change[_\- ]?me|replace|paste|example|xxx|<.*>)", re.I)
 
@@ -248,6 +255,12 @@ def mask_phone(p: str) -> str:
 
 # ---------- Database ----------
 def get_db():
+    if DATABASE_URL:
+        conn = PgConnection(DATABASE_URL)
+        tracked = OPEN_CONNS.get()
+        if tracked is not None:
+            tracked.append(conn)
+        return conn
     conn = sqlite3.connect(DB_PATH, check_same_thread=False, timeout=10)
     tracked = OPEN_CONNS.get()
     if tracked is not None:
@@ -263,6 +276,8 @@ def get_db():
 # registered again in another portal; that is a separate account with its own password, data, notifications and AI memory.
 # Staff (admin / technician) accounts have company_id = '' and are unique among themselves.
 def _backup_db(tag: str):
+    if DATABASE_URL:
+        return   # the hosted database keeps its own history
     try:
         dst_path = f"{DB_PATH}.bak-{tag}-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
         src = sqlite3.connect(DB_PATH)
@@ -1020,7 +1035,7 @@ async def platform_middleware(request: Request, call_next):
         response.headers["Strict-Transport-Security"] = "max-age=31536000"
     if path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
-        if not path.startswith("/api/admin/overview"):
+        if not path.startswith(("/api/admin/overview", "/api/sync", "/api/health")):
             ip, ua = client_meta(request)
             traffic_writer.submit(write_traffic, (request.method, path, response.status_code, ip, ua, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
     return response
@@ -1881,21 +1896,19 @@ def seed_catalog(conn):
         print(f"[CATALOG] Could not read {CATALOG_SEED_FILE}: {e}. The product list stays empty until the file is available.")
         return
     now = _now_str()
-    n_models = n_prices = 0
-    for seg, block in (data.get("segments") or {}).items():
-        if seg not in CATALOG_SEGMENTS:
-            continue
-        ids = {}
-        for brand, model, specs in block.get("models", []):
-            cur = conn.execute("INSERT OR IGNORE INTO catalog_models (segment, brand, model, specs, updated_at) VALUES (?, ?, ?, ?, ?)",
-                               (seg, brand, model, json.dumps(specs, ensure_ascii=False), now))
-            row = conn.execute("SELECT id FROM catalog_models WHERE segment=? AND brand=? COLLATE NOCASE AND model=? COLLATE NOCASE", (seg, brand, model)).fetchone()
-            ids[(brand, model)] = row["id"]
-            n_models += cur.rowcount
-        rows = [(ids[(b, m)], i, sv, int(a), now) for b, m, i, sv, a in block.get("prices", []) if (b, m) in ids]
-        before = conn.total_changes
-        conn.executemany("INSERT OR IGNORE INTO catalog_prices (model_id, issue, service, amount, updated_at) VALUES (?, ?, ?, ?, ?)", rows)
-        n_prices += conn.total_changes - before
+    segments = {k: v for k, v in (data.get("segments") or {}).items() if k in CATALOG_SEGMENTS}
+    before = conn.total_changes
+    conn.executemany("INSERT OR IGNORE INTO catalog_models (segment, brand, model, specs, updated_at) VALUES (?, ?, ?, ?, ?)",
+                     [(seg, brand, model, json.dumps(specs, ensure_ascii=False), now)
+                      for seg, block in segments.items() for brand, model, specs in block.get("models", [])])
+    n_models = conn.total_changes - before
+    ids = {(r["segment"], r["brand"].lower(), r["model"].lower()): r["id"]
+           for r in conn.execute("SELECT id, segment, brand, model FROM catalog_models").fetchall()}
+    rows = [(ids[(seg, b.lower(), m.lower())], i, sv, int(a), now)
+            for seg, block in segments.items() for b, m, i, sv, a in block.get("prices", []) if (seg, b.lower(), m.lower()) in ids]
+    before = conn.total_changes
+    conn.executemany("INSERT OR IGNORE INTO catalog_prices (model_id, issue, service, amount, updated_at) VALUES (?, ?, ?, ?, ?)", rows)
+    n_prices = conn.total_changes - before
     conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('catalog_seeded', '1')")
     conn.commit()
     print(f"[CATALOG] Loaded {n_models} models and {n_prices} service prices.")
@@ -2160,7 +2173,7 @@ def admin_catalog_models(segment: str, q: str = "", brand: str = "", limit: int 
         rows = conn.execute(
             f"SELECT m.id, m.brand, m.model, m.specs, (SELECT COUNT(*) FROM catalog_prices p WHERE p.model_id=m.id) AS price_count "
             f"FROM catalog_models m WHERE {w} ORDER BY m.brand COLLATE NOCASE, m.model COLLATE NOCASE LIMIT ? OFFSET ?", (*args, limit, offset)).fetchall()
-        brands = [r[0] for r in conn.execute("SELECT DISTINCT brand FROM catalog_models WHERE segment=? ORDER BY brand COLLATE NOCASE", (segment,)).fetchall()]
+        brands = [r[0] for r in conn.execute("SELECT brand FROM catalog_models WHERE segment=? GROUP BY brand ORDER BY brand COLLATE NOCASE", (segment,)).fetchall()]
         return {"total": total, "brands": brands, "segment": segment_json(segment),
                 "models": [{"id": r["id"], "brand": r["brand"], "model": r["model"], "specs": _specs_of(r), "price_count": r["price_count"]} for r in rows]}
     finally:
@@ -2793,6 +2806,38 @@ def update_profile(req: ProfileUpdateReq, request: Request, user: dict = Depends
     return {"user": updated}
 
 
+@app.get("/api/health")
+def health():
+    """Shows which storage is in use. 'permanent': false on Render means data will be lost."""
+    conn = get_db()
+    conn.execute("SELECT 1").fetchone()
+    conn.close()
+    return {"ok": True, "database": "postgresql" if DATABASE_URL else "sqlite-file", "permanent": bool(DATABASE_URL)}
+
+
+@app.get("/api/sync")
+def sync_version(user: dict = Depends(require_role("customer", "technician"))):
+    """A tiny fingerprint of the caller's data. The page asks for it every few seconds and reloads only when it changes."""
+    conn = get_db()
+    if user["role"] == "customer":
+        uid = user["id"]
+        row = conn.execute(
+            "SELECT (SELECT COALESCE(MAX(id), 0) FROM notifications WHERE user_id=?), "
+            "(SELECT COALESCE(MAX(updated_at), '') FROM service_requests WHERE customer_id=?), "
+            "(SELECT COUNT(*) FROM service_requests WHERE customer_id=?), "
+            "(SELECT COALESCE(MAX(h.id), 0) FROM status_history h JOIN service_requests r ON r.id=h.request_id WHERE r.customer_id=?), "
+            "(SELECT COALESCE(MAX(updated_at), '') FROM complaints WHERE customer_id=?), "
+            "(SELECT COUNT(*) FROM assets WHERE customer_id=?)", (uid,) * 6).fetchone()
+    else:
+        row = conn.execute(
+            "SELECT (SELECT COALESCE(MAX(updated_at), '') FROM service_requests), (SELECT COUNT(*) FROM service_requests), "
+            "(SELECT COALESCE(SUM(assigned_to), 0) FROM service_requests), (SELECT COALESCE(MAX(id), 0) FROM status_history), "
+            "(SELECT COALESCE(MAX(updated_at), '') FROM complaints), (SELECT COUNT(*) FROM complaints), "
+            "(SELECT COUNT(*) FROM update_requests WHERE resolved_at IS NULL)").fetchone()
+    conn.close()
+    return {"version": "|".join(str(v) for v in tuple(row))}
+
+
 @app.get("/api/dashboard")
 def get_dashboard(company_id: str = "", user: dict = Depends(require_role("customer"))):
     uid = user["id"]
@@ -2800,11 +2845,11 @@ def get_dashboard(company_id: str = "", user: dict = Depends(require_role("custo
     company_id = customer_company(conn, user, company_id)["id"]   # always this account's own service
     if company_id:
         reqs = [dict(r) for r in conn.execute("SELECT * FROM service_requests WHERE customer_id=? AND company_id=? ORDER BY created_at DESC", (uid, company_id)).fetchall()]
-        assets = [dict(a) for a in conn.execute("SELECT * FROM assets WHERE customer_id=? AND company_id=?", (uid, company_id)).fetchall()]
+        assets = [dict(a) for a in conn.execute("SELECT * FROM assets WHERE customer_id=? AND company_id=? ORDER BY id", (uid, company_id)).fetchall()]
         # C3: the newest 50 messages, shown oldest-first
         cut = chat_cutoff(conn, uid, company_id)
         chat = [dict(m) for m in conn.execute(
-            "SELECT role, content, created_at FROM (SELECT id, role, content, created_at FROM chat_messages WHERE customer_id=? AND company_id=? AND id>? ORDER BY id DESC LIMIT 50) ORDER BY id ASC",
+            "SELECT role, content, created_at FROM (SELECT id, role, content, created_at FROM chat_messages WHERE customer_id=? AND company_id=? AND id>? ORDER BY id DESC LIMIT 50) AS recent ORDER BY id ASC",
             (uid, company_id, cut),
         ).fetchall()]
     else:
@@ -2814,7 +2859,7 @@ def get_dashboard(company_id: str = "", user: dict = Depends(require_role("custo
 
     all_comps = []
     for r in reqs:
-        comps = [dict(c) for c in conn.execute("SELECT * FROM complaints WHERE request_id=?", (r["id"],)).fetchall()]
+        comps = [dict(c) for c in conn.execute("SELECT * FROM complaints WHERE request_id=? ORDER BY created_at, id", (r["id"],)).fetchall()]
         r["complaints"] = comps
         r["cost"] = request_cost(comps, r["pipeline_stage"] == "Delivered")
         done = sum(1 for c in comps if c["status"] == "Resolved")
@@ -3825,7 +3870,7 @@ def tech_queue(category: str = "All", mine: bool = False, user: dict = Depends(r
         r["customer_name"] = u["name"] if u else "Customer"
         tech = conn.execute("SELECT name FROM users WHERE id=?", (r.get("assigned_to") or 0,)).fetchone()
         r["assigned_to_name"] = tech["name"] if tech else ""
-        r["complaints"] = [dict(c) for c in conn.execute("SELECT * FROM complaints WHERE request_id=?", (r["id"],)).fetchall()]
+        r["complaints"] = [dict(c) for c in conn.execute("SELECT * FROM complaints WHERE request_id=? ORDER BY created_at, id", (r["id"],)).fetchall()]
         r["cost"] = request_cost(r["complaints"], r["pipeline_stage"] == "Delivered")
         a_row = request_asset(conn, r)
         r["asset_id"] = a_row["id"] if a_row else 0
