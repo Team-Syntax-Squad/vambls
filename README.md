@@ -10,12 +10,12 @@ An AI-powered, multi-service complaint and repair management platform with per-c
 
 ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
-![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 ![Groq](https://img.shields.io/badge/LLM-Groq-F55036)
 ![Hindsight](https://img.shields.io/badge/Memory-Hindsight-7c3aed)
 ![Render](https://img.shields.io/badge/Deploy-Render-46E3B7?logo=render&logoColor=white)
 
-[Live Demo](#-live-demo) · [Features](#-key-features) · [Architecture](#-architecture) · [Setup](#-getting-started) · [Team](#-team-syntax-squad)
+[Live Demo](#-live-demo) · [Features](#-key-features) · [Architecture](#%EF%B8%8F-architecture) · [Setup](#-getting-started) · [Team](#-team-syntax-squad)
 
 </div>
 
@@ -25,19 +25,18 @@ An AI-powered, multi-service complaint and repair management platform with per-c
 
 1. [About the Project](#-about-the-project)
 2. [Live Demo](#-live-demo)
-3. [Screenshots](#-screenshots)
+3. [Screenshots](#%EF%B8%8F-screenshots)
 4. [Key Features](#-key-features)
-5. [Architecture](#-architecture)
+5. [Architecture](#%EF%B8%8F-architecture)
 6. [Tech Stack](#-tech-stack)
 7. [Project Structure](#-project-structure)
 8. [Getting Started](#-getting-started)
 9. [Environment Variables](#-environment-variables)
-10. [Deployment on Render](#-deployment-on-render)
+10. [Deployment on Render](#%EF%B8%8F-deployment-on-render)
 11. [API Overview](#-api-overview)
 12. [Security](#-security)
 13. [Team Syntax Squad](#-team-syntax-squad)
-14. [Roadmap](#-roadmap)
-15. [License](#-license)
+14. [Roadmap](#%EF%B8%8F-roadmap)
 
 ---
 
@@ -45,7 +44,7 @@ An AI-powered, multi-service complaint and repair management platform with per-c
 
 **VAMBLS** is a single platform where customers can raise service complaints for **multiple service companies**, chat with an **AI assistant** that remembers their devices and history, track every repair through a clear pipeline, and see exactly what they will pay at each step.
 
-Instead of repeating the same details on every call, the customer describes the problem once. The AI collects the details, registers the product, and hands the technician a structured complaint. The customer sees a live roadmap and a transparent cost breakdown from estimate to final bill.
+Instead of repeating the same details on every call, the customer describes the problem once. The AI helps collect the details, the customer confirms the service request, and the technician receives a structured complaint. The customer sees a live roadmap and a transparent cost breakdown from estimate to final bill.
 
 ### Services on the platform
 
@@ -61,7 +60,7 @@ Instead of repeating the same details on every call, the customer describes the 
 
 > 🔗 **Live URL:** **[https://vambls.onrender.com](https://vambls.onrender.com/)**
 >
-> The free Render plan sleeps after inactivity, so the first load can take about 30 to 60 seconds.
+> The free Render plan sleeps after inactivity, so the first load can take about a minute. Accounts and data are kept in PostgreSQL, so they are not lost while the app sleeps.
 
 ---
 
@@ -104,15 +103,18 @@ Instead of repeating the same details on every call, the customer describes the 
 ## ✨ Key Features
 
 ### 👤 Customer portal
-- **Email OTP sign-up and login**, separate account per service company
-- **AI chat assistant** that understands the problem, asks follow-ups and registers the product
+- **Email OTP sign-up and password reset**; one login works across all three services, and each service keeps its own data
+- **AI chat assistant** that understands the problem, asks follow-ups and suggests product details for the customer to confirm
 - **Product registry** with searchable brand, model, configuration and issue dropdowns
 - **Service Tracker** with a 5-stage roadmap: `Received → Diagnosed → In repair → Ready → Delivered`
 - **Transparent cost card** that moves from *Estimate → Quoted → Final*, with parts approval before repair starts
+- **Parts request alerts** on the dashboard with Approve / Decline buttons, a pop-up message and menu badges (also shown in the Service Tracker)
+- **Live updates** without a manual refresh
+- **PDF bill** download once a service is delivered
 - **Feedback and ratings** after delivery, plus in-app notifications
 
 ### 🛠️ Technician portal
-- Live **work queue** across services, with assign and stage controls
+- Live **work queue** across services that refreshes automatically, with assign and stage controls
 - **Walk-in request** creation for customers who arrive at the shop
 - **AI assistant for technicians** and price panel per complaint
 - Parts requests and customer update requests, with acknowledgements
@@ -128,7 +130,7 @@ Instead of repeating the same details on every call, the customer describes the 
 ### 🤖 AI and memory
 - **Groq LLM** (`openai/gpt-oss-120b`) powers the customer and technician assistants
 - **Hindsight memory** keeps a private memory bank per customer per service, plus a shared bank of redacted, admin-approved solutions
-- Customers can clear chat history and their memory
+- Customers can clear the chat screen; saved messages and AI memory are kept
 - Per-user AI quotas (per minute and per day) to control usage
 
 ### 🗂️ Built-in product catalog
@@ -140,7 +142,7 @@ Seeded from `catalog_seed.json`: **472 models** across Laptop (182), Petrol 2W (
 
 ```
 ┌───────────────────────────────┐
-│   Frontend (single page app)  │   index.html + vc.js + vc.css
+│   Frontend (single page app)  │   index.html
 │   Customer · Technician · Admin│
 └──────────────┬────────────────┘
                │  REST / JSON  (Bearer token)
@@ -150,14 +152,18 @@ Seeded from `catalog_seed.json`: **472 models** across Laptop (182), Petrol 2W (
 │  AI orchestration · Admin     │
 └───┬───────────┬───────────┬───┘
     │           │           │
-┌───▼───┐  ┌────▼─────┐ ┌───▼──────────┐
-│SQLite │  │ Groq LLM │ │  Hindsight   │
-│ VAMBLS│  │  (chat)  │ │ (AI memory)  │
-│  .db  │  └──────────┘ └──────────────┘
-└───────┘          Brevo API (OTP email)
+┌───▼──────┐ ┌──▼───────┐ ┌─▼────────────┐
+│PostgreSQL│ │ Groq LLM │ │  Hindsight   │
+│ (db.py)  │ │  (chat)  │ │ (AI memory)  │
+└──────────┘ └──────────┘ └──────────────┘
+      Brevo API or Gmail SMTP (OTP email)
 ```
 
-**Request flow:** customer message → quota and auth checks → recall of memory (own bank + approved solutions) → Groq response → structured complaint saved → technician queue → stage updates and cost changes → customer notification.
+Without `DATABASE_URL`, `db.py` is not used and the app stores data in a local SQLite file.
+
+**Live updates:** customer and technician screens call `GET /api/sync` about every 2.5 seconds and reload only when their data has changed.
+
+**Request flow:** customer message → auth and quota checks → recall of memory (own bank + approved solutions) → Groq response → customer confirms the service request → technician queue → stage updates and cost changes → customer notification.
 
 ---
 
@@ -167,11 +173,12 @@ Seeded from `catalog_seed.json`: **472 models** across Laptop (182), Petrol 2W (
 |---|---|
 | Frontend | HTML5, CSS3, Vanilla JavaScript |
 | Backend | Python, FastAPI, Uvicorn, Pydantic |
-| Database | SQLite (persistent disk on Render) |
+| Database | PostgreSQL in production (`psycopg`), SQLite for local development |
 | AI model | Groq API |
 | AI memory | Hindsight |
 | Security | `cryptography` (Fernet), hashed passwords and OTPs, rate limiting |
-| Email OTP | Brevo HTTPS API |
+| Email OTP | Brevo HTTPS API (or Gmail SMTP) |
+| PDF bills | ReportLab |
 | Hosting | Render |
 
 ---
@@ -181,15 +188,15 @@ Seeded from `catalog_seed.json`: **472 models** across Laptop (182), Petrol 2W (
 ```
 vambls/
 ├── backend.py            # FastAPI app: auth, workflow, catalog, AI, admin
+├── db.py                 # PostgreSQL storage layer (used when DATABASE_URL is set)
 ├── index.html            # Single-page frontend (all portals)
-├── vc.js                 # Product list, price list and cost breakdown logic
-├── vc.css                # Styles for dropdowns, cost card and admin catalog
-├── catalog_seed.json     # Seed data: segments, brands, models, specs
-├── logo.jpg              # Platform logo
+├── catalog_seed.json     # Seed data: segments, brands, models, specs, prices
 ├── requirements.txt      # Python dependencies
 ├── .env.example          # Environment variable template
-└── docs/
-    └── screenshots/      # README images
+├── .gitignore
+├── logo.jpg              # Platform logo
+├── service_comp*.jpeg    # Service company images
+└── 01-…09-*.jpeg         # README screenshots
 ```
 
 ---
@@ -199,7 +206,7 @@ vambls/
 ### Prerequisites
 - Python 3.11 or newer
 - A [Groq](https://console.groq.com) API key and a [Hindsight](https://hindsight.vectorize.io) API key (for AI features)
-- A [Brevo](https://www.brevo.com) API key and verified sender (for OTP emails)
+- A [Brevo](https://www.brevo.com) API key and verified sender, or a Gmail address with an app password (for OTP emails)
 
 ### Installation
 
@@ -231,7 +238,9 @@ uvicorn backend:app --reload
 
 Open **http://localhost:8000** in your browser.
 
-> For local testing without email, set `DEV_PRINT_OTP=true` and read OTP codes from the server console.
+> For local testing without email, leave the email settings empty, set `DEV_PRINT_OTP=true` and read OTP codes from the server console.
+>
+> Leave `DATABASE_URL` empty locally to use a SQLite file (`VAMBLS.db`).
 
 ---
 
@@ -241,33 +250,44 @@ Copy `.env.example` to `.env`. **Never commit the real `.env` file.**
 
 | Variable | Required | Description |
 |---|:---:|---|
-| `SECRET_KEY` | ✅ | 32+ character secret for tokens and encryption |
-| `ADMIN_USERNAME` / `ADMIN_PASSWORD` / `ADMIN_EMAIL` | ✅ | Platform admin account (created at every start) |
+| `SECRET_KEY` | ✅ | 32+ character secret for tokens and encryption; keep it the same across deploys |
+| `DATABASE_URL` | ✅ on Render | PostgreSQL connection string; without it, data on Render is lost when the service restarts or sleeps |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` / `ADMIN_EMAIL` | ✅ | Platform admin account (created or updated at every start) |
 | `TECH_USERNAME` / `TECH_PASSWORD` / `TECH_EMAIL` | ✅ | Technician account |
 | `GROQ_API_KEY` | AI | Powers the chat assistants |
 | `HINDSIGHT_API_KEY` | AI | Powers customer memory |
 | `BREVO_API_KEY` / `BREVO_SENDER_EMAIL` | OTP | Sends OTP emails over HTTPS |
+| `SMTP_EMAIL` / `SMTP_PASS` | OTP (alternative) | Gmail address and app password; blocked on Render's free plan |
+| `ADMIN_PHONE` / `TECH_PHONE` | – | Phone numbers for the admin and technician accounts |
 | `SUPPORT_PHONE` | – | Support number shown to customers |
-| `DB_PATH` | – | SQLite file path (use a persistent disk on Render) |
+| `DB_PATH` | – | SQLite file path, used only when `DATABASE_URL` is empty |
 | `DEV_PRINT_OTP` | – | Print OTPs in the console (local only) |
 | `FORCE_HTTPS` | – | `true` on Render |
 | `ENABLE_DOCS` | – | Exposes `/docs` and `/redoc` (keep `false` in production) |
-| `SOLUTIONS_AUTO_APPROVE` | – | Auto-approve parts requests |
+| `SOLUTIONS_AUTO_APPROVE` | – | Auto-approve technician fixes for the shared-solutions bank, skipping admin review |
+| `TRUSTED_PROXIES` | – | Comma-separated proxy IPs to trust |
+| `ALLOW_LEGACY_HASHES` | – | Accept old password hashes until they are upgraded (default `true`) |
 
 ---
 
 ## ☁️ Deployment on Render
 
 1. Push the repository to GitHub.
-2. On Render, create a **New → Web Service** and connect the repo.
-3. Settings:
+2. On Render, create a database with **New → Postgres**, in the same region you will use for the web service.
+3. Create a **New → Web Service** and connect the repo.
+4. Settings:
    - **Build command:** `pip install -r requirements.txt`
    - **Start command:**
      ```bash
      uvicorn backend:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
      ```
-4. Add every variable from the table above under **Environment**, with `FORCE_HTTPS=true`.
-5. Optional: attach a persistent disk and set `DB_PATH=/var/data/VAMBLS.db` so data survives redeploys. On the free plan without a disk, the database resets on each deploy.
+5. Under **Environment**, add the variables you need from the table above. Set `DATABASE_URL` to the database's **Internal Database URL** and `FORCE_HTTPS=true`.
+6. Deploy, then open `/api/health`. A correct setup returns:
+   ```json
+   {"ok":true,"database":"postgresql","permanent":true}
+   ```
+
+> ⚠️ Render's **free** PostgreSQL database expires 30 days after creation. You then have 14 days to upgrade it before Render deletes its data. For longer free use, you can point `DATABASE_URL` to another hosted PostgreSQL provider such as [Neon](https://neon.com).
 
 ---
 
@@ -277,11 +297,12 @@ Interactive docs are available at `/docs` when `ENABLE_DOCS=true`.
 
 | Area | Example endpoints |
 |---|---|
-| Auth | `POST /api/auth/send-otp`, register, login, password reset |
+| Auth | `POST /api/auth/send-otp`, `POST /api/auth/verify-otp`, `POST /api/register`, `POST /api/login`, `POST /api/auth/reset-password` |
 | Catalog | `GET /api/catalog/models`, `GET /api/catalog/issues` |
 | AI | `POST /api/ai/chat`, `POST /api/ai/chat/clear`, `GET /api/memory/recall` |
 | Requests | `POST /api/requests/confirm`, `POST /api/customer/parts-decision`, `POST /api/feedback` |
 | Technician | `GET /api/technician/queue`, `POST /api/technician/update`, `POST /api/tech/walk-in` |
+| Status | `GET /api/health`, `GET /api/sync` |
 | Admin | `/api/admin/overview`, `/api/admin/users/*`, `/api/admin/catalog/*`, `/api/admin/solutions` |
 
 ---
@@ -382,7 +403,7 @@ Thanks to everyone who helped build VAMBLS:
 
 - [ ] Payment gateway for final bills
 - [ ] SMS / WhatsApp notifications
-- [ ] PostgreSQL option for larger deployments
+- [x] PostgreSQL storage for permanent data
 - [ ] Mobile app (PWA)
 - [ ] Analytics export (CSV / PDF)
 - [ ] Multi-language AI assistant
