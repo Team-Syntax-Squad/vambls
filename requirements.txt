@@ -6,3 +6,5 @@ pydantic
 groq
 hindsight-client
 reportlab
+psycopg[binary]
+psycopg-pool
