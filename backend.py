@@ -649,8 +649,8 @@ def _hash_token(token: str) -> str:
     return hmac.new(SECRET_KEY.encode(), f"otptoken|{token}".encode(), hashlib.sha256).hexdigest()
 
 
-def record_auth_event(conn, kind: str, key: str):
-    conn.execute("INSERT INTO auth_events (kind, key, ts) VALUES (?, ?, ?)", (kind, key, time.time()))
+def record_auth_event(conn, kind: str, key: str, ts: float = None):
+    conn.execute("INSERT INTO auth_events (kind, key, ts) VALUES (?, ?, ?)", (kind, key, ts or time.time()))
 
 
 def count_auth_events(conn, kind: str, key: str, window: int) -> int:
@@ -2443,8 +2443,8 @@ def send_otp(req: OtpReq, request: Request, authorization: str = Header(default=
         if count_auth_events(conn, "otp_send_ip", ip, 86400) >= 30:
             raise too_many("Daily OTP limit reached for your network. Try again tomorrow.", 3600)
         # Counted before sending, so failed deliveries and later code expiry cannot reset the limits (A6).
-        record_auth_event(conn, "otp_send", rl_key)
-        record_auth_event(conn, "otp_send_ip", ip)
+        record_auth_event(conn, "otp_send", rl_key, now_ts)
+        record_auth_event(conn, "otp_send_ip", ip, now_ts)
         conn.commit()
 
         deliver = True
@@ -2480,9 +2480,9 @@ def send_otp(req: OtpReq, request: Request, authorization: str = Header(default=
             # Nothing reached the user, so this failed attempt must not count against their limits.
             c2 = get_db()
             try:
-                c2.execute("DELETE FROM otp_codes WHERE purpose=? AND target=? AND user_id=? AND company_id=?", (purpose, ident, owner_id, otp_company))
-                c2.execute("DELETE FROM auth_events WHERE id IN (SELECT id FROM auth_events WHERE kind='otp_send' AND key=? ORDER BY ts DESC LIMIT 1)", (rl_key,))
-                c2.execute("DELETE FROM auth_events WHERE id IN (SELECT id FROM auth_events WHERE kind='otp_send_ip' AND key=? ORDER BY ts DESC LIMIT 1)", (ip,))
+                c2.execute("DELETE FROM otp_codes WHERE purpose=? AND target=? AND user_id=? AND company_id=? AND created_at=?", (purpose, ident, owner_id, otp_company, now_ts))
+                c2.execute("DELETE FROM auth_events WHERE kind='otp_send' AND key=? AND ts=?", (rl_key, now_ts))
+                c2.execute("DELETE FROM auth_events WHERE kind='otp_send_ip' AND key=? AND ts=?", (ip, now_ts))
                 c2.commit()
             finally:
                 c2.close()
@@ -2673,6 +2673,12 @@ def login(response: Response, req: LoginReq, request: Request):
     else:
         verify_password(req.password[:MAX_PASSWORD_LEN], DUMMY_HASH)  # same work for unknown accounts
         valid = False
+    if row and not valid and not linked and req.role == "customer":
+        # the local account rejected it: the password may belong to this person's account in another service
+        conn.execute("UPDATE users SET password_hash=password_hash WHERE email=? OR phone=? OR username=?", (ident_norm,) * 3)
+        other = link_portal_account(conn, ident_norm, req.password, login_company)
+        if other and verify_password(req.password, other["password_hash"]):
+            row, valid = other, True
     if not valid:
         record_auth_event(conn, "login_fail", acct_key)
         record_auth_event(conn, "login_fail_ip", ip)
@@ -3746,6 +3752,7 @@ class PartsDecisionReq(BaseModel):
     complaint_id: str
     approve: bool
     expected_cost: Optional[int] = None   # the price the customer was looking at
+    expected_parts: Optional[str] = None  # the parts list the customer was looking at
 
 
 @app.post("/api/customer/parts-decision")
@@ -3763,10 +3770,12 @@ def customer_parts_decision(req: PartsDecisionReq, user: dict = Depends(require_
         before = comp["parts_approval"] or ""
         if req.approve and req.expected_cost != comp["parts_cost"]:
             raise HTTPException(409, "The price changed. Refresh, check the new price and approve again.")
+        if req.approve and (req.expected_parts or "") != (comp["parts_needed"] or ""):
+            raise HTTPException(409, "The parts list changed. Refresh, check it and approve again.")
         if before == new_state:
             raise HTTPException(409, f"The parts are already {new_state.lower()}.")
-        cur = conn.execute("UPDATE complaints SET parts_approval=?, updated_at=? WHERE id=? AND status='Needs Parts' AND parts_approval=? AND COALESCE(parts_cost,-1)=?",
-                           (new_state, now, req.complaint_id, before, -1 if comp["parts_cost"] is None else comp["parts_cost"]))
+        cur = conn.execute("UPDATE complaints SET parts_approval=?, updated_at=? WHERE id=? AND status='Needs Parts' AND parts_approval=? AND COALESCE(parts_cost,-1)=? AND COALESCE(parts_needed,'')=?",
+                           (new_state, now, req.complaint_id, before, -1 if comp["parts_cost"] is None else comp["parts_cost"], comp["parts_needed"] or ""))
         if cur.rowcount != 1:
             conn.rollback()
             raise HTTPException(409, "This issue was just updated. Please refresh.")
@@ -3880,8 +3889,8 @@ def submit_feedback(req: FeedbackReq, user: dict = Depends(require_role("custome
     conn = get_db()
     try:
         conn.execute(
-            "INSERT INTO feedback (customer_id, customer_name, company_id, category, rating, comment, ai_analysis, created_at, request_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (user["id"], user["name"], req.company_id, req.category, req.rating, req.comment, ai_note, now, req.request_id),
+            "INSERT INTO feedback (customer_id, customer_name, company_id, category, rating, comment, ai_analysis, created_at, request_id) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM users WHERE id=?)",
+            (user["id"], user["name"], req.company_id, req.category, req.rating, req.comment, ai_note, now, req.request_id, user["id"]),
         )
         conn.commit()
     except sqlite3.IntegrityError:
@@ -5038,7 +5047,7 @@ def admin_delete_user(target_id: int, request: Request, user: dict = Depends(req
         except Exception as e:
             memory = f"failed ({type(e).__name__})"
     log_security_event("ADMIN_DELETED_USER", target["username"], "customer", ip, ua, f"Deleted by {user['username']}; data removed; memory bank: {memory}")
-    return {"ok": True}
+    return {"ok": True, "memory": "cleared" if memory == "cleared" else "pending"}
 
 
 # ---------- Reviewed shared solutions (Phase 3, C1/C2) ----------
