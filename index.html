@@ -6086,7 +6086,7 @@ if(!seen){
 }
 var main=document.getElementById('mainContent');if(!main)return;
 var band=document.createElement('div');band.id='xband';
-band.innerHTML='<div class="words">Happy holidays from VAMBLS</div><svg class="scene" viewBox="0 0 210 124" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><path fill="#eef4f8" d="M0 124q60-30 130-14t80-6v20z"/>'+use('xtree',130,4,80,112)+use('xsanta',60,20,76,99)+use('xgift',36,94,26,26,'#c9252f')+'</svg><button type="button">Send Santa by</button>';
+band.innerHTML='<div class="words">Happy holidays from VAMBLS</div><svg class="scene" viewBox="0 0 210 124" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><path fill="#eef4f8" d="M0 124q60-30 130-14t80-6v20z"/>'+use('xtree',130,4,80,112)+use('xsanta',60,20,76,99)+use('xgift',36,94,26,26,'#c9252f')+'</svg><button type="button">Send by Santa</button>';
 main.parentNode.insertBefore(band,main);
 var n=0;
 function ride(){var old=band.querySelector('.ride');if(old)old.remove();var id=n++%2?'xsleigh':'xscoot';band.insertAdjacentHTML('beforeend','<svg class="ride" viewBox="0 0 180 90" aria-hidden="true">'+use(id,0,0,180,id==='xscoot'?90:82)+'</svg>')}
