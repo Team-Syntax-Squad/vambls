@@ -6100,5 +6100,43 @@ new MutationObserver(add).observe(main,{childList:true,subtree:true});add();
 })();
 </script>
 <style id="vline-move">@media(prefers-reduced-motion:no-preference){html body .vs .vline i{animation:vrun 4s ease-in-out infinite alternate!important}}</style>
+<style id="chat-kb">
+@media(max-width:900px){
+ html body.has-tray .ai-card #chatBox{min-height:120px!important}
+ html body.kb #tray,html body.kb #xband,html body.kb #xsnow{display:none!important}
+ html body.kb.has-tray #dashPage #mainContent .card.ai-card{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100dvh)!important;gap:6px;padding:6px 8px!important;overflow:hidden}
+ html body.kb.has-tray .ai-card>:not(#chatBox):not(.ai-composer):not(.chat-bar):not(#confirmArea):not(#assetConfirmArea){display:none!important}
+ html body.kb.has-tray .ai-card .chat-bar{min-height:36px;padding:0 0 6px}
+ html body.kb .chat-bar img{width:28px!important;min-width:28px;height:28px!important}
+ html body.kb .chat-bar strong{font-size:14px}
+ html body.kb .chat-bar span{display:none}
+ html body.kb.has-tray #dashPage .ai-card #chatBox{min-height:0!important}
+ html body.kb #confirmArea,html body.kb #assetConfirmArea{max-height:35%;overflow:auto}
+}
+</style>
+<script id="chat-kb-js">
+(function(){
+var vv=window.visualViewport,full=0,width=0;
+function update(){
+ var h=vv?vv.height:innerHeight,w=innerWidth;
+ if(w!==width){width=w;full=0}
+ full=Math.max(full,h,document.activeElement&&document.activeElement.id==='aiInput'?0:innerHeight);
+ var on=!!document.activeElement&&document.activeElement.id==='aiInput'&&h<full*0.8;
+ var root=document.documentElement.style;
+ root.setProperty('--vvh',h+'px');root.setProperty('--vvt',(vv?vv.offsetTop:0)+'px');
+ var changed=document.body.classList.contains('kb')!==on;
+ document.body.classList.toggle('kb',on);
+ var box=document.getElementById('chatBox');
+ if(box&&(changed||on))requestAnimationFrame(function(){box.scrollTop=box.scrollHeight});
+}
+if(vv){vv.addEventListener('resize',update);vv.addEventListener('scroll',update)}
+addEventListener('resize',update);
+document.addEventListener('focusin',function(){setTimeout(update,50)});
+document.addEventListener('focusout',function(){setTimeout(update,150)});
+/* keep the keyboard up when Send is tapped */
+document.addEventListener('pointerdown',function(e){if(e.target.closest&&e.target.closest('#aiSendBtn')&&document.body.classList.contains('kb'))e.preventDefault()});
+update();
+})();
+</script>
 </body>
 </html>
