@@ -1301,7 +1301,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
 <div id="landingPage" class="landing">
   <nav class="vnav" id="vnav" aria-label="Main">
     <a class="vnav-brand" href="#vambIntro"><img src="/media/logo.jpg" alt="" onerror="this.style.display='none'" /><span>VAMBLS</span></a>
-    <div class="vnav-links"><a href="#portals">Service portals</a><a href="#aboutVamb">What it does</a><a href="#howVamb">How it works</a></div>
+    <div class="vnav-links"><a href="#portals">Service portals</a><a href="#aboutVamb">What it does</a><a href="#howVamb">How it works</a><a href="#roadVamb">Request stages</a></div>
     <a class="btn btn-primary" href="#portals">Find your service</a>
   </nav>
   <section class="vs" id="vambIntro" aria-label="VAMBLS introduction">
@@ -1372,7 +1372,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     </section>
 
     <section class="landing-section">
-      <div class="road glass">
+      <div class="road glass" id="roadVamb" style="scroll-margin-top:96px">
         <div class="road-head"><strong>What a typical request goes through</strong><span>6 stages</span></div>
         <ol class="road-track" id="roadTrack" aria-label="Typical request stages"><li>Received</li><li>Diagnosed</li><li>Parts</li><li>Repair</li><li>Testing</li><li>Ready</li></ol>
         <p>Parts or preparation are only added when your service needs them.</p>
@@ -1389,7 +1389,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
       </div>
     </section>
 
-    <footer class="landing-footer glass vfoot"><div><strong>VAMBLS</strong><p>Virtual AI Memory for Bridging, Learning &amp; Solving.</p></div><div><b>Explore</b><a href="#portals">Service portals</a><a href="#aboutVamb">What it does</a><a href="#howVamb">How it works</a></div><div id="footSupport"><b>Contact</b><a id="footPhone" href="#" aria-disabled="true">📞 Loading…</a></div></footer>
+    <footer class="landing-footer glass vfoot"><div><strong>VAMBLS</strong><p>Virtual AI Memory for Bridging, Learning &amp; Solving.</p></div><div><b>Explore</b><a href="#portals">Service portals</a><a href="#aboutVamb">What it does</a><a href="#howVamb">How it works</a><a href="#roadVamb">Request stages</a></div><div id="footSupport"><b>Contact</b><a id="footPhone" href="#" aria-disabled="true">Loading…</a></div></footer>
     <div class="landing-foot">Built by <strong>Syntax Squad</strong></div>
   </div>
 </div>
@@ -1406,9 +1406,9 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
         <p style="font-size:13.5px; color:rgba(255,255,255,0.85); line-height:1.6;">Every complaint is tracked individually with timestamps and Hindsight AI memory—so nothing ever gets skipped.</p>
       </div>
       <div class="auth-points">
-        <span>⚡ Individual Complaint IDs & Timestamps</span>
-        <span>🧠 Persistent Hindsight AI Memory</span>
-        <span>📞 Direct Support Call Escalation</span>
+        <span>Individual Complaint IDs & Timestamps</span>
+        <span>Persistent Hindsight AI Memory</span>
+        <span>Direct Support Call Escalation</span>
       </div>
     </div>
 
@@ -1445,11 +1445,11 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
         <label class="flabel" for="regCountryCode">Phone Number (contact only) *</label>
         <div class="phone-row">
           <select id="regCountryCode">
-            <option value="+91">🇮🇳 +91</option>
-            <option value="+1">🇺🇸 +1</option>
-            <option value="+44">🇬🇧 +44</option>
-            <option value="+61">🇦🇺 +61</option>
-            <option value="+971">🇦🇪 +971</option>
+            <option value="+91">+91</option>
+            <option value="+1">+1</option>
+            <option value="+44">+44</option>
+            <option value="+61">+61</option>
+            <option value="+971">+971</option>
           </select>
           <input id="regPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile number" />
         </div>
@@ -1514,10 +1514,10 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     <div class="topbar">
       <button class="btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar"><span class="bars"><i></i><i></i><i></i></span></button>
       <a class="top-brand" id="topBrand" href="#" role="button" aria-label="VAMBLS home" onclick="event.preventDefault();(document.querySelector('#sidebar .nav-item[data-tab=overview]')||{click(){}}).click()"><img src="/media/logo.jpg" alt="" /><span class="tb-name">VAMBLS</span><span class="tb-sub" id="topBrandSub"></span></a>
-      <input class="search-pill" id="globalSearch" placeholder="🔍 Search..." aria-label="Search" oninput="filterLiveSearch()" />
+      <input class="search-pill" id="globalSearch" placeholder="Search..." aria-label="Search" oninput="filterLiveSearch()" />
       <div style="display:flex; gap:12px; align-items:center;">
         <button class="btn" style="font-size:12px;" onclick="window.location.hash=''; logout()">⇄ Log out &amp; switch service</button>
-        <a id="callSupportBtn" href="#" class="btn" style="font-size:12px;">📞 Call Support</a>
+        <a id="callSupportBtn" href="#" class="btn" style="font-size:12px;">Call Support</a>
         <img id="topAvatar" class="avatar-img" src="/media/logo.jpg" />
         <span style="font-size:13px; font-weight:600;" id="userBadge"></span>
         <button class="btn" onclick="logout()">Logout</button>
@@ -1911,7 +1911,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
       if (all.length > LIMIT) html += `<div class="cb-more">${all.length - LIMIT} more: keep typing to narrow the list.</div>`;
       if (cfg.allowOther && !cfg.adder) {
         const typed = input.value.trim();
-        html += `<div class="cb-opt other${activeIdx === shown.length ? ' act' : ''}" data-other="1"><span class="cb-l"><b>✏️ ${E(cfg.otherLabel || 'Other')}${typed ? ': use “' + E(typed.slice(0, 40)) + '”' : ' (type my own)'}</b></span></div>`;
+        html += `<div class="cb-opt other${activeIdx === shown.length ? ' act' : ''}" data-other="1"><span class="cb-l"><b>${E(cfg.otherLabel || 'Other')}${typed ? ': use “' + E(typed.slice(0, 40)) + '”' : ' (type my own)'}</b></span></div>`;
       }
       listEl.innerHTML = html;
       const act = listEl.querySelector('.act'); if (act) act.scrollIntoView({ block: 'nearest' });
@@ -2191,7 +2191,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     let total = 0, priced = 0;
     titles.forEach(t => { const r = VC.priceFor(assetId, t); if (r && has(r.amount)) { total += r.amount; priced++; } });
     const left = titles.length - priced;
-    return `<div class="vc-est"><span>🧾 Estimated price from our price list${left ? `<br><small style="color:#fcd34d">${left} issue${left > 1 ? 's' : ''} will be priced after diagnosis</small>` : ''}</span><b>${priced ? inr(total) : '—'}</b></div>
+    return `<div class="vc-est"><span>Estimated price from our price list${left ? `<br><small style="color:#fcd34d">${left} issue${left > 1 ? 's' : ''} will be priced after diagnosis</small>` : ''}</span><b>${priced ? inr(total) : '—'}</b></div>
       <p class="pf-note">This is an estimate. If parts are needed you will see the price and approve it before any repair starts. The final charge is shown at delivery.</p>`;
   };
 
@@ -2221,7 +2221,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
         <div class="vc-a"><span class="vc-amt">${amt}</span><span class="vc-k ${E(i.kind)}">${E(KIND[i.kind] || i.kind)}</span></div></div>`;
     }).join('');
     return `<div class="vc-cost${fin ? ' is-final' : ''}">
-      <div class="vc-cost-h"><b>${fin ? '🧾 Your final bill' : '🧾 Cost breakdown'}</b><span class="vc-badge ${fin ? 'fin' : ''}">${fin ? 'Final amount' : 'Estimate, may change'}</span></div>
+      <div class="vc-cost-h"><b>${fin ? 'Your final bill' : 'Cost breakdown'}</b><span class="vc-badge ${fin ? 'fin' : ''}">${fin ? 'Final amount' : 'Estimate, may change'}</span></div>
       <ol class="vc-steps">${steps.map((s, i) => { const done = i + 1 < step || (fin && i + 1 === step); return `<li class="${done ? 'done' : i + 1 === step ? 'cur' : ''}"><span>${done ? '✓' : i + 1}</span><div><b>${s[0]}</b><small>${s[1]}</small></div></li>`; }).join('')}</ol>
       <div class="vc-rows">${rows}</div>
       <div class="vc-total"><span>${fin ? 'Total amount to pay' : (cost.unpriced ? 'Total so far' : 'Estimated total')}</span><b>${inr(cost.total)}</b></div>
@@ -2258,7 +2258,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
       </select></div>` : '';
     const est = has(c.est_amount) ? `List price <b>${inr(c.est_amount)}</b>${c.service_name ? ' · ' + E(c.service_name) : ''}` : 'No list price for this issue: enter the amount yourself.';
     return `<div class="vc-tech">
-      <div class="vc-tech-h">💰 Price <span>${est}</span></div>
+      <div class="vc-tech-h">Price <span>${est}</span></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
         ${listSel}
         <div style="flex:1;min-width:130px"><label class="flabel" for="pc-${cid}">Parts / repair price ₹</label>
@@ -2380,7 +2380,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     const total = (A.ov || []).reduce((a, s) => ({ m: a.m + s.models, p: a.p + s.prices }), { m: 0, p: 0 });
     el.innerHTML = `
       <div class="vca">
-        <div class="vca-head"><div><h3>🗂️ Product &amp; Price List</h3>
+        <div class="vca-head"><div><h3>Product &amp; Price List</h3>
           <p>Edit the brands, models and service prices here. Customers and technicians see every change in their forms and price lists straight away. ${total.m.toLocaleString('en-IN')} models · ${total.p.toLocaleString('en-IN')} prices.</p></div>
           <button class="btn" onclick="VC.adminRender()">↻ Refresh</button></div>
         <div class="vca-segs">${segButtons()}</div>
@@ -2412,9 +2412,9 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
       <td><b>${E(m.brand)}</b></td><td>${E(m.model)}</td>
       <td style="color:var(--muted)">${sp.map(s => m.specs[s.label] ? `${E(s.name)}: ${E(m.specs[s.label])}` : '').filter(Boolean).join('<br>') || '—'}</td>
       <td>${m.price_count ? `<span class="vc-chip">${m.price_count} prices</span>` : '<span class="vc-chip q">no prices</span>'}</td>
-      <td style="white-space:nowrap"><button class="btn" style="padding:4px 10px;font-size:12px" onclick="VC.adm.prices(${m.id})">💲 Prices</button>
-        <button class="btn" style="padding:4px 10px;font-size:12px" onclick="VC.adm.editModel(${m.id})">✏️ Edit</button>
-        <button class="btn" style="padding:4px 10px;font-size:12px" onclick="VC.adm.askDelete(${m.id})" aria-label="Delete model">🗑</button></td></tr>`).join('');
+      <td style="white-space:nowrap"><button class="btn" style="padding:4px 10px;font-size:12px" onclick="VC.adm.prices(${m.id})">Prices</button>
+        <button class="btn" style="padding:4px 10px;font-size:12px" onclick="VC.adm.editModel(${m.id})">Edit</button>
+        <button class="btn" style="padding:4px 10px;font-size:12px" onclick="VC.adm.askDelete(${m.id})" aria-label="Delete model">Delete</button></td></tr>`).join('');
     const from = r.data.total ? A.offset + 1 : 0, to = Math.min(A.offset + A.limit, r.data.total);
     box.innerHTML = `<div class="table-wrap" style="max-height:560px"><table class="adm-table">
         <thead><tr><th>Brand</th><th>Model</th><th>Configuration options</th><th>Price list</th><th>Actions</th></tr></thead>
@@ -2442,7 +2442,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     if (id && !m) return;
     const brands = (A.list && A.list.brands) || [];
     admModal(`
-      <header><div><h3>${m ? '✏️ Edit model' : '➕ Add a model'}</h3><p>${E(seg.label)}. It appears in the brand and model lists straight after you save.</p></div><button class="svc-x" aria-label="Close" onclick="VC.adm.close()">✕</button></header>
+      <header><div><h3>${m ? 'Edit model' : '➕ Add a model'}</h3><p>${E(seg.label)}. It appears in the brand and model lists straight after you save.</p></div><button class="svc-x" aria-label="Close" onclick="VC.adm.close()">✕</button></header>
       <div class="svc-body">
         <label class="flabel" for="vcmBrand">Brand *</label><input id="vcmBrand" list="vcmBrands" maxlength="60" value="${E(m ? m.brand : A.brand)}" autocomplete="off">
         <datalist id="vcmBrands">${brands.map(b => `<option value="${E(b)}">`).join('')}</datalist>
@@ -2479,7 +2479,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
   // ----- delete a model
   VC.adm.askDelete = function (id) {
     const m = A.list && A.list.models.find(x => x.id === id); if (!m) return;
-    admModal(`<header><div><h3>🗑 Delete this model?</h3><p>${E(m.brand)} ${E(m.model)}</p></div><button class="svc-x" aria-label="Close" onclick="VC.adm.close()">✕</button></header>
+    admModal(`<header><div><h3>Delete this model?</h3><p>${E(m.brand)} ${E(m.model)}</p></div><button class="svc-x" aria-label="Close" onclick="VC.adm.close()">✕</button></header>
       <div class="svc-body"><p style="font-size:13.5px;line-height:1.6">This removes the model and its ${m.price_count} service price${m.price_count === 1 ? '' : 's'} from the lists. Customers who already saved this product keep it, but it will no longer have list prices. This cannot be undone.</p><p class="svc-err" id="vcmErr" style="display:none"></p></div>
       <footer><button class="btn" onclick="VC.adm.close()">Keep it</button><button class="btn btn-primary" style="background:#dc2626;border-color:#dc2626" id="vcmSave" onclick="VC.adm.doDelete(${id})">Delete</button></footer>`);
   };
@@ -2498,7 +2498,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
   // ----- edit the service prices of one model
   VC.adm.prices = async function (id, isNew) {
     if (P.busy) return;
-    admModal('<header><div><h3>💲 Service prices</h3><p>Loading…</p></div><button class="svc-x" aria-label="Close" onclick="VC.adm.close()">✕</button></header><div class="svc-body"><div class="pf-load">Loading…</div></div>', 900);
+    admModal('<header><div><h3>Service prices</h3><p>Loading…</p></div><button class="svc-x" aria-label="Close" onclick="VC.adm.close()">✕</button></header><div class="svc-body"><div class="pf-load">Loading…</div></div>', 900);
     const r = await api(`/api/admin/catalog/models/${id}/prices`);
     if (!$('vcAdmOv')) return;
     if (!r.ok) { closeAdmModal(); toast(r.error); return; }
@@ -2511,7 +2511,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     if (!$('vcAdmOv') || !P.model) return;
     const m = P.model, live = P.rows.filter(x => !x.del).length;
     admModal(`
-      <header><div><h3>💲 Service prices</h3><p>${E(m.brand)} ${E(m.model)} · ${live} item${live === 1 ? '' : 's'}. Customers see these as their estimate. Amounts are whole rupees.</p></div><button class="svc-x" aria-label="Close" onclick="VC.adm.close()">✕</button></header>
+      <header><div><h3>Service prices</h3><p>${E(m.brand)} ${E(m.model)} · ${live} item${live === 1 ? '' : 's'}. Customers see these as their estimate. Amounts are whole rupees.</p></div><button class="svc-x" aria-label="Close" onclick="VC.adm.close()">✕</button></header>
       <div class="svc-body">
         ${msg ? `<p class="pf-note" style="color:#86efac">${E(msg)}</p>` : ''}
         <div class="vca-prices">
@@ -2522,12 +2522,12 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
             <input aria-label="Price" inputmode="numeric" value="${E(x.amount)}" oninput="VC.adm.pEdit(${i},'amount',this.value)" placeholder="0">
             <button class="btn" style="padding:6px 9px" aria-label="Remove row" onclick="VC.adm.pDel(${i})">✕</button></div>`).join('') || '<p class="pf-note">No prices yet. Add a row below.</p>'}
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" onclick="VC.adm.pAdd()">➕ Add a price row</button><button class="btn" onclick="VC.adm.copyToggle()">📋 Copy prices from another model</button></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" onclick="VC.adm.pAdd()">➕ Add a price row</button><button class="btn" onclick="VC.adm.copyToggle()">Copy prices from another model</button></div>
         ${P.copyOpen ? `<div class="vca-copy"><input id="vcaCopyQ" type="search" placeholder="Search the model to copy from…" value="${E(P.copyQ)}" oninput="VC.adm.copySearch(this.value)">
           <div>${copyRowsHtml()}</div></div>` : ''}
         <p class="svc-err" id="vcmErr" style="display:none"></p>
       </div>
-      <footer><button class="btn" onclick="VC.adm.close()">Close</button><button class="btn btn-primary" id="vcmSave" onclick="VC.adm.savePrices()">💾 Save prices</button></footer>`, 900);
+      <footer><button class="btn" onclick="VC.adm.close()">Close</button><button class="btn btn-primary" id="vcmSave" onclick="VC.adm.savePrices()">Save prices</button></footer>`, 900);
   }
   function copyRowsHtml() {
     return P.copyRes.map(x => `<div class="vca-cr"><span><b>${E(x.brand)}</b> ${E(x.model)} <small style="color:var(--muted)">${x.price_count} prices</small></span><button class="btn" style="padding:3px 10px;font-size:12px" onclick="VC.adm.copyFrom(${x.id})">Copy</button></div>`).join('')
@@ -2596,7 +2596,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
       const r = await api(`/api/admin/catalog/models/${id}/prices`, jsonOpts('POST', { updates, adds, deletes }));
       if (!r.ok) { showErr(r.error); return; }
       VC.invalidate(); ok = true;
-    } finally { P.busy = false; const bb = $('vcmSave'); if (bb) { bb.disabled = false; bb.textContent = '💾 Save prices'; } }
+    } finally { P.busy = false; const bb = $('vcmSave'); if (bb) { bb.disabled = false; bb.textContent = 'Save prices'; } }
     if (ok) { toast('Prices saved ✓', 'ok'); await VC.adm.prices(id); loadAdminList(); refreshCounts(); }
   };
 
@@ -2638,33 +2638,33 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
 <script>
   const SERVICE_CONFIG = {
     'comp-ev': {
-      icon: '🛵', sideTitle: 'VoltRide', primary: '#2563eb', sideBg: '#0b1539', sideHover: '#172b5b',
+      icon: '', sideTitle: 'VoltRide', primary: '#2563eb', sideBg: '#0b1539', sideHover: '#172b5b',
       heroGrad: 'linear-gradient(135deg, #101a3c 0%, #173b83 65%, #2563eb 100%)',
-      assetTab: '🛵 My Vehicles', assetTitle: 'Register Your EV / Bike',
+      assetTab: 'My Vehicles', assetTitle: 'Register Your EV / Bike',
       f1: 'Vehicle Brand (e.g. Ola, Ather, TVS)', f2: 'Model (e.g. S1 Pro, 450X)',
       f3: 'Registration / Chassis No. (e.g. TS09EV1234)', f4: 'Odometer Reading (km)',
       chatHint: 'Describe brake, battery, motor, tyre, or light issues...'
     },
     'comp-lap': {
-      icon: '💻', sideTitle: 'ByteFix', primary: '#7c3aed', sideBg: '#101039', sideHover: '#29205b',
+      icon: '', sideTitle: 'ByteFix', primary: '#7c3aed', sideBg: '#101039', sideHover: '#29205b',
       heroGrad: 'linear-gradient(135deg, #17123d 0%, #4c1d95 65%, #7c3aed 100%)',
-      assetTab: '💻 My Laptops & PCs', assetTitle: 'Register Your Laptop / PC',
+      assetTab: 'My Laptops & PCs', assetTitle: 'Register Your Laptop / PC',
       f1: 'Laptop Brand (e.g. HP, Dell, Lenovo, Apple)', f2: 'Model (e.g. Pavilion 15, MacBook Air)',
       f3: 'Serial No. / Service Tag', f4: 'OS & RAM (e.g. Windows 11, 16GB)',
       chatHint: 'Describe overheating, display flicker, battery, or OS issues...'
     },
     'comp-net': {
-      icon: '📡', sideTitle: 'FiberNet', primary: '#089bb7', sideBg: '#0b1539', sideHover: '#123c59',
+      icon: '', sideTitle: 'FiberNet', primary: '#089bb7', sideBg: '#0b1539', sideHover: '#123c59',
       heroGrad: 'linear-gradient(135deg, #101a34 0%, #07566c 65%, #089bb7 100%)',
-      assetTab: '📡 My Connections', assetTitle: 'Register Broadband & Router',
+      assetTab: 'My Connections', assetTitle: 'Register Broadband & Router',
       f1: 'ISP / Plan Name (e.g. Fiber 200 Mbps)', f2: 'Router Model (e.g. TP-Link Archer)',
       f3: 'Subscriber / Account ID', f4: 'Router LOS / Light Status (e.g. Blinking Red)',
       chatHint: 'Describe red LOS light, slow speeds, Wi-Fi drops, or ping...'
     },
     'default': {
-      icon: '⚡', sideTitle: 'VAMBLS', primary: '#4f46e5', sideBg: '#11153a', sideHover: '#1c2254',
+      icon: '', sideTitle: 'VAMBLS', primary: '#4f46e5', sideBg: '#11153a', sideHover: '#1c2254',
       heroGrad: 'linear-gradient(135deg, #11153a 0%, #312e81 65%, #4f46e5 100%)',
-      assetTab: '🛠️ My Assets', assetTitle: 'Register Asset / Device',
+      assetTab: 'My Assets', assetTitle: 'Register Asset / Device',
       f1: 'Brand', f2: 'Model', f3: 'Serial / ID Number', f4: 'Extra Details',
       chatHint: 'Describe your complaints in English, Telugu, or Hindi...'
     }
@@ -2866,7 +2866,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
       if (ph) break;
     }
     if (!ph) { a.removeAttribute('href'); a.textContent = 'Phone number coming soon'; a.style.opacity = '.7'; return; }
-    a.href = 'tel:' + ph.replace(/[^\d+]/g, ''); a.textContent = '📞 ' + ph; a.style.opacity = ''; a.removeAttribute('aria-disabled');
+    a.href = 'tel:' + ph.replace(/[^\d+]/g, ''); a.textContent = '' + ph; a.style.opacity = ''; a.removeAttribute('aria-disabled');
   }
   async function loadCompanies() {
     const grid = document.getElementById('companyGrid');
@@ -3242,7 +3242,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     set('sidebar', e => { e.innerHTML = ''; });
     set('userBadge', e => { e.textContent = ''; });
     set('topAvatar', e => { e.src = '/media/logo.jpg'; });
-    set('callSupportBtn', e => { e.href = '#'; e.textContent = '📞 Call Support'; e.style.display = 'none'; });
+    set('callSupportBtn', e => { e.href = '#'; e.textContent = 'Call Support'; e.style.display = 'none'; });
   }
 
   // Fills the top bar (name badge and avatar) for the signed-in user.
@@ -3344,7 +3344,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     if (!list.length) return '';
     const waiting = list.filter(x => x.c.parts_approval === 'Pending').length;
     return `<div class="parts-alert ${waiting ? '' : 'calm'}" role="alert">
-      <h4>🧩 ${waiting ? `Action needed: approve ${waiting} part request${waiting > 1 ? 's' : ''}` : 'Parts requested by your technician'}</h4>
+      <h4>${waiting ? `Action needed: approve ${waiting} part request${waiting > 1 ? 's' : ''}` : 'Parts requested by your technician'}</h4>
       ${waiting ? '<p>The repair is waiting for your decision.</p>' : ''}
       ${list.map(({ r, c }) => `<div class="pa-row"><div><b>${esc(c.title)}</b><br><small>${esc(r.id)} · ${esc(r.asset_name)}</small><br>
         <span>Parts: ${esc(c.parts_needed || 'Replacement parts')}${c.parts_cost != null ? ' · <b>' + VC.inr(c.parts_cost) + '</b>' : ''}</span></div>
@@ -3381,18 +3381,19 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     const sb = document.getElementById('sidebar');
     if (state.user.role === 'admin') {
       const adminItems = [
-        ['overview', '📊 Security Overview'],
-        ['sessions', '🛡️ Active Sessions'],
-        ['accounts', '👥 Accounts & Roles'],
-        ['logs', '🔍 Audit & Traffic'],
-        ['complaints', '📋 Complaints & Feedback'],
-        ['analysis', '🧠 AI Analysis'],
-        ['catalog', '🗂️ Product & Price List'],
+        ['overview', 'Security Overview'],
+        ['monitor', 'Live Monitor'],
+        ['sessions', 'Active Sessions'],
+        ['accounts', 'Accounts & Roles'],
+        ['logs', 'Audit & Traffic'],
+        ['complaints', 'Complaints & Feedback'],
+        ['analysis', 'AI Analysis'],
+        ['catalog', 'Product & Price List'],
         ['settings', '⚙️ Server Config']
       ];
       sb.innerHTML = `${sbHead('VAMBLS')}` +
         adminItems.map(([k, label], i) => `<button class="nav-item ${i===0?'active':''}" title="${esc(label)}" onclick="renderAdminView('${k}', this)">${navLbl(label)}</button>`).join('') +
-        `<div class="side-promo"><strong>🛡️ Security Center</strong><br><span style="opacity:0.85;">Real-time session, account & traffic governance.</span></div>`;
+        `<div class="side-promo"><strong>Security Center</strong><br><span style="opacity:0.85;">Real-time session, account & traffic governance.</span></div>`;
       return;
     }
     if (state.user.role !== 'customer') {
@@ -3402,10 +3403,10 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     }
     const cfg = SERVICE_CONFIG[state.companyId] || SERVICE_CONFIG['default'];
     const items = [
-      ['overview', '🏠 Dashboard'], ['ai', '💬 Chat with AI'],
-      ['tracking', '📍 Service Tracker'], ['assets', cfg.assetTab],
-      ['feedback', '⭐ Service Feedback'], ['profile', '👤 Profile Settings'],
-      ['notifications', '🔔 Notifications']
+      ['overview', 'Dashboard'], ['ai', 'Chat with AI'],
+      ['tracking', 'Service Tracker'], ['assets', cfg.assetTab],
+      ['feedback', '⭐ Service Feedback'], ['profile', 'Profile Settings'],
+      ['notifications', 'Notifications']
     ];
     sb.innerHTML = `${sbHead(esc(cfg.sideTitle))}` +
       items.map(([k, label], i) => `<button class="nav-item ${i===0?'active':''}" data-tab="${k}" title="${esc(label)}" onclick="renderCustomerTab('${k}', this)">${navLbl(label)}</button>`).join('') +
@@ -3447,7 +3448,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     const callBtn = document.getElementById('callSupportBtn');
     if (callBtn && state.dash.support_phone) {
       callBtn.href = `tel:${state.dash.support_phone.replace(/\s+/g, '')}`;
-      callBtn.textContent = `📞 Call ${state.dash.support_phone}`;
+      callBtn.textContent = `Call ${state.dash.support_phone}`;
       callBtn.style.display = '';
     }
     updateLiveAlerts();
@@ -3465,27 +3466,27 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
   function buildServiceIntakeWidget() {
     if (state.companyId === 'comp-ev') {
       const parts = [
-        ['🛑 Brake Noise', 'brake noise'],
-        ['💡 Headlight', 'headlight malfunction'],
-        ['🛞 Rear Tyre Leak', 'rear tyre air leakage'],
-        ['🔋 Battery Drain', 'battery draining fast'],
+        ['Brake Noise', 'brake noise'],
+        ['Headlight', 'headlight malfunction'],
+        ['Rear Tyre Leak', 'rear tyre air leakage'],
+        ['Battery Drain', 'battery draining fast'],
         ['⚙️ Motor/Engine', 'unusual motor/engine noise'],
-        ['🪞 Loose Mirror', 'loose side mirror']
+        ['Loose Mirror', 'loose side mirror']
       ];
-      return `<div class="svc-widget"><strong style="font-size:12px;">🛵 Tap a Vehicle Part to Report:</strong>
+      return `<div class="svc-widget"><strong style="font-size:12px;">Tap a Vehicle Part to Report:</strong>
         <div class="svc-chips">${parts.map(([l, t]) => `<button class="part-chip" onclick="appendIssueText('${esc(t)}')">${esc(l)}</button>`).join('')}</div></div>`;
     }
     if (state.companyId === 'comp-net') {
       const leds = [
-        ['🔴 Blinking Red LOS', 'blinking red LOS light and no internet'],
-        ['🟠 Amber WAN', 'amber WAN light with frequent disconnects'],
-        ['🟢 Green (Slow Speed)', 'green lights but speed dropped below 15 Mbps'],
-        ['📶 Wi-Fi Drops', 'Wi-Fi keeps disconnecting every 10 minutes']
+        ['Blinking Red LOS', 'blinking red LOS light and no internet'],
+        ['Amber WAN', 'amber WAN light with frequent disconnects'],
+        ['Green (Slow Speed)', 'green lights but speed dropped below 15 Mbps'],
+        ['Wi-Fi Drops', 'Wi-Fi keeps disconnecting every 10 minutes']
       ];
       return `<div class="svc-widget">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-          <strong style="font-size:12px;">📡 Router LED Status Picker:</strong>
-          <span class="badge b-Verification">⏱️ 4-Hour SLA Guarantee</span>
+          <strong style="font-size:12px;">Router LED Status Picker:</strong>
+          <span class="badge b-Verification">4-Hour SLA Guarantee</span>
         </div>
         <div class="svc-chips">${leds.map(([l, t]) => `<button class="part-chip" onclick="appendIssueText('${esc(t)}')">${esc(l)}</button>`).join('')}</div></div>`;
     }
@@ -3503,14 +3504,14 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
   }
 
   function buildLaptopPipeline(r) {
-    const base = [['Received', 'Request received', '📥'], ['Diagnosed', 'Diagnosis', '🔎'], ['In repair', 'Repair in progress', '🛠'], ['Ready', 'Ready', '✅'], ['Delivered', 'Delivered', '📦']];
+    const base = [['Received', 'Request received', '1'], ['Diagnosed', 'Diagnosis', '2'], ['In repair', 'Repair in progress', '3'], ['Ready', 'Ready', '4'], ['Delivered', 'Delivered', '5']];
     const pf = partsFlowState(r);
     const stageKey = base.some(s => s[0] === r.pipeline_stage) ? r.pipeline_stage : 'Received';
     const tl = r.timeline || [];
     const stampOf = key => { const hit = [...tl].reverse().find(t => t.stage_label === `Roadmap: ${key}`); return hit ? hit.created_at : ''; };
     const nodes = base.map(([key, label, icon]) => ({ key, label, icon }));
     // The parts step appears only when the technician asked for replacement parts.
-    if (pf) nodes.splice(2, 0, { key: '__parts', label: 'Parts approval', icon: '🧩', parts: true });
+    if (pf) nodes.splice(2, 0, { key: '__parts', label: 'Parts approval', icon: '!', parts: true });
     const partsIdx = nodes.findIndex(n => n.parts);
     const blocking = pf === 'pending' || pf === 'declined';
     let p = nodes.findIndex(n => n.key === stageKey);
@@ -3543,15 +3544,15 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
   // Customer: parts approval controls for one complaint
   function partsActionsHtml(c) {
     const id = esc(c.id);
-    if (c.parts_approval === 'Approved') return `<span class="pill ok">Parts approved ✓</span><button class="btn" onclick="partsDecision('${id}', false)">Withdraw</button>`;
-    if (c.parts_approval === 'Declined') return `<span class="pill bad">Parts declined</span><button class="btn btn-primary" onclick="partsDecision('${id}', true)">Approve now</button>`;
-    return `<button class="btn btn-primary" onclick="partsDecision('${id}', true)">✅ Approve${c.parts_cost != null ? ' ' + VC.inr(c.parts_cost) : ' replacement'}</button><button class="btn" onclick="partsDecision('${id}', false)">Decline</button>`;
+    if (c.parts_approval === 'Approved') return `<span class="pill ok">Parts approved ✓</span><button class="btn" onclick="partsDecision('${id}', false, ${c.parts_cost ?? null})">Withdraw</button>`;
+    if (c.parts_approval === 'Declined') return `<span class="pill bad">Parts declined</span><button class="btn btn-primary" onclick="partsDecision('${id}', true, ${c.parts_cost ?? null})">Approve now</button>`;
+    return `<button class="btn btn-primary" onclick="partsDecision('${id}', true, ${c.parts_cost ?? null})">Approve${c.parts_cost != null ? ' ' + VC.inr(c.parts_cost) : ' replacement'}</button><button class="btn" onclick="partsDecision('${id}', false, ${c.parts_cost ?? null})">Decline</button>`;
   }
   function partsBannerHtml(r) {
     const waiting = (r.complaints || []).filter(c => c.status === 'Needs Parts' && c.parts_approval === 'Pending').length;
     const declined = (r.complaints || []).filter(c => c.status === 'Needs Parts' && c.parts_approval === 'Declined').length;
-    if (waiting) return `<div class="upd-row"><span>🧩 <b>Your approval is needed.</b> The technician found parts that must be replaced. The repair starts as soon as you approve below (or switch on auto-approve).</span></div>`;
-    if (declined) return `<div class="upd-row"><span>⏸ You declined the replacement parts, so the repair is on hold. You can still approve below if you change your mind.</span></div>`;
+    if (waiting) return `<div class="upd-row"><span><b>Your approval is needed.</b> The technician found parts that must be replaced. The repair starts as soon as you approve below (or switch on auto-approve).</span></div>`;
+    if (declined) return `<div class="upd-row"><span>You declined the replacement parts, so the repair is on hold. You can still approve below if you change your mind.</span></div>`;
     return '';
   }
   function autoPartsToggleHtml(r) {
@@ -3585,12 +3586,12 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
         <div class="welcome-banner">
           <div>
             <p style="font-size:12px; opacity:0.85; margin-bottom:4px;">${cfg.icon} ${esc(state.companyName)} (${esc(state.category)})</p>
-            <h2 style="margin-bottom:6px;">Welcome Back, ${esc(state.user.name)}! 👋</h2>
+            <h2 style="margin-bottom:6px;">Welcome Back, ${esc(state.user.name)}! </h2>
             <div style="font-size:13.5px; opacity:0.95;">${safeMd(d.ai_greeting)}</div>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; flex-shrink:0;">
-            <button class="btn" style="background:#fff; color:var(--primary);" onclick="startServiceRequestFlow()">📝 Raise Service Request</button>
-            <button class="btn" style="background:#fff; color:var(--primary);" onclick="renderCustomerTab('ai')">💬 Open AI Assistant →</button>
+            <button class="btn" style="background:#fff; color:var(--primary);" onclick="startServiceRequestFlow()">Raise Service Request</button>
+            <button class="btn" style="background:#fff; color:var(--primary);" onclick="renderCustomerTab('ai')">Open AI Assistant →</button>
           </div>
         </div>
         <div class="kpi-grid">
@@ -3601,12 +3602,12 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
         </div>
         <div class="analytics-grid">
           <div class="card dash-panel" style="margin-bottom:0;">
-            <h4 style="margin-bottom:10px;">📊 ${esc(state.category)} Analytics</h4>
+            <h4 style="margin-bottom:10px;">${esc(state.category)} Analytics</h4>
             <div class="chart-wrap"><canvas id="statusCanvas"></canvas></div>
           </div>
           <div class="card dash-panel roadmap-card" style="margin-bottom:0;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <h4>📍 Live Service Roadmap</h4>
+              <h4>Live Service Roadmap</h4>
               <button class="btn" style="padding:4px 10px; font-size:11px;" onclick="renderCustomerTab('tracking')">Full Tracker →</button>
             </div>
             ${latestReq ? `
@@ -3616,7 +3617,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
                   <div class="v-step"><span class="v-dot done"></span>
                     <div><strong>${esc(t.stage_label)}</strong><div style="color:var(--muted); font-size:11px;">${esc(t.note)} • <strong>${esc(t.created_at)}</strong></div></div>
                   </div>`).join('')}
-              </div>` : '<p style="color:var(--muted); font-size:13px; margin-top:16px;">No active requests for this service yet.</p><button class="btn btn-primary" style="margin-top:10px;" onclick="startServiceRequestFlow()">📝 Raise Service Request</button>'}
+              </div>` : '<p style="color:var(--muted); font-size:13px; margin-top:16px;">No active requests for this service yet.</p><button class="btn btn-primary" style="margin-top:10px;" onclick="startServiceRequestFlow()">Raise Service Request</button>'}
           </div>
         </div>`;
       drawCharts(d, cfg.primary);
@@ -3624,18 +3625,18 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     } else if (tab === 'ai') {
       const PRESETS = {
         'Vehicle Care': [
-          ['🛵 Full Scooty Service', 'My EV scooty has brake noise, headlight malfunction, rear tyre air leakage, engine noise, and a loose side mirror.'],
-          ['🔋 Battery & Electrical', 'My vehicle has battery draining fast, tail light not working, and indicator switch issue.'],
-          ['🛢️ Periodic Maintenance', 'Need oil change, chain tightening, and brake pad inspection.']
+          ['Full Scooty Service', 'My EV scooty has brake noise, headlight malfunction, rear tyre air leakage, engine noise, and a loose side mirror.'],
+          ['Battery & Electrical', 'My vehicle has battery draining fast, tail light not working, and indicator switch issue.'],
+          ['Periodic Maintenance', 'Need oil change, chain tightening, and brake pad inspection.']
         ],
         'Laptop Care': [
-          ['🔥 Overheating & Fan', 'My laptop is overheating, fan makes loud noise, and battery drains in 1 hour.'],
-          ['💻 Display & Keyboard', 'Screen flickers when moving the lid and two keys are not working.'],
-          ['⚡ Slow OS & Boot Issue', 'Laptop takes 5 minutes to boot and freezes during coding.']
+          ['Overheating & Fan', 'My laptop is overheating, fan makes loud noise, and battery drains in 1 hour.'],
+          ['Display & Keyboard', 'Screen flickers when moving the lid and two keys are not working.'],
+          ['Slow OS & Boot Issue', 'Laptop takes 5 minutes to boot and freezes during coding.']
         ],
         'Network Care': [
-          ['📡 No Internet / Red LOS', 'Fiber router shows blinking red LOS light and no internet since morning.'],
-          ['🐢 Slow Speed & Ping', 'Getting 10 Mbps instead of 100 Mbps and high packet loss in meetings.']
+          ['No Internet / Red LOS', 'Fiber router shows blinking red LOS light and no internet since morning.'],
+          ['Slow Speed & Ping', 'Getting 10 Mbps instead of 100 Mbps and high packet loss in meetings.']
         ],
       };
       const buttons = (PRESETS[state.category] || PRESETS['Vehicle Care'])
@@ -3650,18 +3651,18 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
             <h3>${cfg.icon} ${esc(state.companyName)} AI (${esc(state.category)})</h3>
             <div class="ai-actions" style="display:flex; gap:8px; align-items:center;">
               <select id="aiAssetSelect" style="margin:0; width:auto; min-width:190px;" onchange="state.selectedAssetId = this.selectedOptions[0]?.dataset.id || ''">${assetOpts}</select>
-              <button id="memToggleBtn" class="btn mem-toggle ai-act ${state.memoryOn === false ? 'off' : 'on'}" type="button" title="Demo switch: turn memory off to see the assistant without memory" onclick="toggleMemory()">🧠<span class="lbl"> Memory</span> <b>${state.memoryOn === false ? 'OFF' : 'ON'}</b></button>
-              <button id="memBtn" class="btn ai-act" type="button" style="display:none;" aria-label="Your service memory" title="Your service memory (private to you)" onclick="openMemory()">🧠<span class="lbl"> Memory</span> <span class="mem-count" id="memCount"></span></button>
-              <button id="clearChatBtn" class="btn ai-act" aria-label="Clear chat" title="Clear chat" onclick="openClearChat()">🧹<span class="lbl"> Clear chat</span></button>
-              <a href="tel:${esc((d.support_phone||'').replace(/\s+/g,''))}" class="btn ai-act" aria-label="Call Service Center" title="Call Service Center">📞<span class="lbl"> Call Service Center</span></a>
+              <button id="memToggleBtn" class="btn mem-toggle ai-act ${state.memoryOn === false ? 'off' : 'on'}" type="button" title="Demo switch: turn memory off to see the assistant without memory" onclick="toggleMemory()">Memory<span class="lbl"> Memory</span> <b>${state.memoryOn === false ? 'OFF' : 'ON'}</b></button>
+              <button id="memBtn" class="btn ai-act" type="button" style="display:none;" aria-label="Your service memory" title="Your service memory (private to you)" onclick="openMemory()">Memory<span class="lbl"> Memory</span> <span class="mem-count" id="memCount"></span></button>
+              <button id="clearChatBtn" class="btn ai-act" aria-label="Clear chat" title="Clear chat" onclick="openClearChat()">Clear<span class="lbl"> Clear chat</span></button>
+              <a href="tel:${esc((d.support_phone||'').replace(/\s+/g,''))}" class="btn ai-act" aria-label="Call Service Center" title="Call Service Center">Call<span class="lbl"> Call Service Center</span></a>
             </div>
           </div>
           ${buildServiceIntakeWidget()}
           <div class="chat-box" id="chatBox"></div>
           <div id="confirmArea"></div>
           <div id="assetConfirmArea"></div>
-          <div id="raiseReqTip" class="nudge-tip" style="${state.requestNudge && !state.composeOpen ? '' : 'display:none;'}">👇 Tap the blinking <b>📝 Raise service request</b> button below and fill in your issue.</div>
-          <div class="ai-quick" style="display:flex; gap:8px; margin-bottom:10px; align-items:center;">${buttons}<button id="raiseReqBtn" class="btn btn-primary ${state.requestNudge && !state.composeOpen ? 'nudge' : ''}" onclick="startServiceRequestFlow()">📝 Raise service request</button></div>
+          <div id="raiseReqTip" class="nudge-tip" style="${state.requestNudge && !state.composeOpen ? '' : 'display:none;'}">Tap the blinking <b>Raise service request</b> button below and fill in your issue.</div>
+          <div class="ai-quick" style="display:flex; gap:8px; margin-bottom:10px; align-items:center;">${buttons}<button id="raiseReqBtn" class="btn btn-primary ${state.requestNudge && !state.composeOpen ? 'nudge' : ''}" onclick="startServiceRequestFlow()">Raise service request</button></div>
           <div class="ai-composer" style="display:flex; gap:8px;">
             <input id="aiInput" style="margin:0;" placeholder="${esc(cfg.chatHint)}" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" onkeydown="if(event.key==='Enter' && !event.isComposing) sendAI()" />
             <button id="aiSendBtn" class="btn btn-primary" onclick="sendAI()" ${state.chatBusy ? 'disabled' : ''}>Send</button>
@@ -3678,18 +3679,18 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
         return `
         <div class="card">
           <div class="trk-head" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <div class="trk-title"><h3>${esc(r.id)} — ${esc(r.asset_name)} (${esc(r.category)})</h3><span style="font-size:11px; color:var(--muted);">Created: ${esc(r.created_at)} • Updated: ${esc(r.updated_at)}</span><div style="font-size:12px;margin-top:5px;color:var(--muted);">${r.intake_mode === 'pickup' ? '🚚 Company pickup' : '🏢 Centre drop-off'} • ${esc(r.intake_status || 'Received')} • Preferred slot: ${esc(r.service_slot || 'To be coordinated')}</div></div>
+            <div class="trk-title"><h3>${esc(r.id)} — ${esc(r.asset_name)} (${esc(r.category)})</h3><span style="font-size:11px; color:var(--muted);">Created: ${esc(r.created_at)} • Updated: ${esc(r.updated_at)}</span><div style="font-size:12px;margin-top:5px;color:var(--muted);">${r.intake_mode === 'pickup' ? 'Company pickup' : 'Centre drop-off'} • ${esc(r.intake_status || 'Received')} • Preferred slot: ${esc(r.service_slot || 'To be coordinated')}</div></div>
             <div class="trk-badges" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">${r.cost && (r.cost.items || []).length ? `<span class="badge ${r.cost.is_final ? 'b-Resolved' : 'b-Pending'}">${r.cost.is_final ? 'Final bill' : 'Estimate'} ${VC.inr(r.cost.total)}</span>` : ''}<span class="badge b-Verification">${r.progress}% Complete</span></div>
           </div>
           ${buildLaptopPipeline(r)}
-          ${r.confirmed_at || r.pipeline_stage === 'Delivered' ? '' : `<div class="upd-row"><span>⏳ <b>Waiting for the service centre to confirm your request.</b> This tracker starts updating step by step as soon as they confirm.</span></div>`}
+          ${r.confirmed_at || r.pipeline_stage === 'Delivered' ? '' : `<div class="upd-row"><span><b>Waiting for the service centre to confirm your request.</b> This tracker starts updating step by step as soon as they confirm.</span></div>`}
           ${partsBannerHtml(r)}
           ${autoPartsToggleHtml(r)}
           ${r.pipeline_stage === 'Delivered' ? '' : (r.update_requested_at
-            ? `<div class="upd-row">🔔 You asked for an update on ${esc(r.update_requested_at)}. The service team has been notified and this clears once they update your request.</div>`
+            ? `<div class="upd-row">You asked for an update on ${esc(r.update_requested_at)}. The service team has been notified and this clears once they update your request.</div>`
             : `<div class="upd-row"><span>Already handed over your product but this tracker has not changed?</span>${state.updOpen === r.id
               ? `<div class="upd-form"><input id="updNote" maxlength="300" placeholder="Optional note, e.g. dropped off at 11 am" value="${esc(state.updDraft || '')}" oninput="state.updDraft=this.value" /><button class="btn btn-primary" onclick="sendUpdateRequest('${esc(r.id)}')">Send request</button><button class="btn" onclick="state.updOpen='';renderCustomerTab('tracking')">Cancel</button></div>`
-              : `<button class="btn" onclick="state.updOpen='${esc(r.id)}';state.updDraft='';renderCustomerTab('tracking')">🔔 Ask for status update</button>`}</div>`)}
+              : `<button class="btn" onclick="state.updOpen='${esc(r.id)}';state.updDraft='';renderCustomerTab('tracking')">Ask for status update</button>`}</div>`)}
           ${billBannerHtml(r)}
           ${VC.costCardHtml(r)}
           <div class="v-timeline trk-tl" style="margin-bottom:14px; padding:12px; background:#f8fafc; border-radius:10px;">
@@ -3703,7 +3704,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
                 <div style="font-size:11px; color:var(--muted);">Raised: ${esc(c.created_at)} • Last Update: ${esc(c.updated_at)}</div>
                 ${c.diagnosis ? `<div style="font-size:12px; color:#334155; margin-top:3px;">Diagnosis: ${esc(c.diagnosis)}</div>` : ''}
                 ${c.work_performed ? `<div style="font-size:12px; color:#334155; margin-top:3px;">Technician Fix: ${esc(c.work_performed)}</div>` : ''}
-                ${c.parts_needed && (c.status === 'Needs Parts' || c.parts_approval) ? `<div style="font-size:12px; margin-top:3px; opacity:.95;">🧩 Parts needed: ${esc(c.parts_needed)}${c.parts_cost != null ? ` — <b>${VC.inr(c.parts_cost)}</b>` : ''}${c.parts_approval ? ` <span class="pill ${c.parts_approval === 'Approved' ? 'ok' : c.parts_approval === 'Declined' ? 'bad' : 'warn'}">${esc(c.parts_approval)}</span>` : ''}</div>` : ''}
+                ${c.parts_needed && (c.status === 'Needs Parts' || c.parts_approval) ? `<div style="font-size:12px; margin-top:3px; opacity:.95;">Parts needed: ${esc(c.parts_needed)}${c.parts_cost != null ? ` — <b>${VC.inr(c.parts_cost)}</b>` : ''}${c.parts_approval ? ` <span class="pill ${c.parts_approval === 'Approved' ? 'ok' : c.parts_approval === 'Declined' ? 'bad' : 'warn'}">${esc(c.parts_approval)}</span>` : ''}</div>` : ''}
               </div>
               <div class="trk-comp-act" style="display:flex; gap:8px; align-items:center; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end;">
                 ${VC.complaintPriceHtml(c)}<span class="badge b-${esc(c.status.split(' ')[0])}">${esc(c.status)}</span>
@@ -3723,7 +3724,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
           <p id="assetErr" style="color:#b91c1c; font-size:12.5px; margin:-4px 0 8px;"></p>
           <button id="asSaveBtn" class="btn btn-primary" onclick="saveAsset()">Save to ${esc(state.companyName)}</button>
         </div>
-        <div class="dev-bar"><input id="devQ" type="search" placeholder="Search ${esc(cfg.assetTab.replace(/^\S+\s/, ''))}..." oninput="filterDevices(this.value)" aria-label="Search registered items" /></div>
+        <div class="dev-bar"><input id="devQ" type="search" placeholder="Search ${esc(cfg.assetTab)}..." oninput="filterDevices(this.value)" aria-label="Search registered items" /></div>
         <div class="dev-grid" id="devGrid">${d.assets.map(a => {
           const reqs = d.requests.filter(r => (r.asset_name || '').includes(a.identifier));
           const open = reqs.filter(r => r.pipeline_stage !== 'Delivered');
@@ -3758,7 +3759,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
       profileOtp = { email: null, phone: null };
       el.innerHTML = `
         <div class="card" style="max-width:680px;">
-          <h3 style="margin-bottom:12px;">👤 Profile Settings</h3>
+          <h3 style="margin-bottom:12px;">Profile Settings</h3>
           <div style="display:flex; align-items:center; gap:14px; margin-bottom:16px;">
             <img id="profPreview" src="${esc(state.user.avatar || '/media/logo.jpg')}" style="width:68px; height:68px; border-radius:50%; object-fit:cover; border:2px solid var(--primary);" />
             <div><label class="flabel">Profile Picture</label><input type="file" accept="image/*" onchange="handleAvatarUpload(this)" style="margin:0;" /></div>
@@ -3784,15 +3785,15 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
           <label class="flabel" for="pPlace">Place / City</label>
           <input id="pPlace" value="${esc(state.user.place || '')}" />
 
-          <h4 style="margin:10px 0 6px;">🔒 Change Password</h4>
+          <h4 style="margin:10px 0 6px;">Change Password</h4>
           <input id="pNewPw" type="password" autocomplete="new-password" placeholder="Enter new password (min 8 chars, leave blank to keep current)" />
           <label class="flabel" for="pCurPw">Current password (needed to change your password, email or phone)</label>
           <input id="pCurPw" type="password" autocomplete="current-password" placeholder="Current password" />
           <p id="profMsg" style="font-size:12.5px; margin:2px 0 8px;"></p>
 
           <div style="display:flex; gap:10px; margin-top:6px;">
-            <button id="profSaveBtn" class="btn btn-primary" onclick="saveProfile()">💾 Save All Changes</button>
-            <button class="btn" onclick="logout()">🚪 Logout</button>
+            <button id="profSaveBtn" class="btn btn-primary" onclick="saveProfile()">Save All Changes</button>
+            <button class="btn" onclick="logout()">Logout</button>
           </div>
         </div>`;
     } else if (tab === 'notifications') {
@@ -4088,7 +4089,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     ov.addEventListener('mousedown', e => { if (e.target === ov) closeMemory(); });
     ov.innerHTML = `
       <div class="svc-modal" role="dialog" aria-modal="true" aria-labelledby="memTitle" style="width:min(480px,100%);">
-        <header><div><h3 id="memTitle">🧠 Your service memory</h3><p>Private to you</p></div><button class="svc-x" aria-label="Close" onclick="closeMemory()">✕</button></header>
+        <header><div><h3 id="memTitle">Your service memory</h3><p>Private to you</p></div><button class="svc-x" aria-label="Close" onclick="closeMemory()">✕</button></header>
         <div class="svc-body" id="memBody"></div>
         <footer><button class="btn" onclick="closeMemory()">Close</button></footer>
       </div>`;
@@ -4120,15 +4121,15 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     box.innerHTML = (state.chatHistory.length ? state.chatHistory.map((m, i) => {
       if (m.role === 'user') {
         const failed = m.failed
-          ? `<div class="msg-failed"><span>⚠ Not sent: ${esc(m.error || 'Something went wrong.')}</span><button onclick="retryAI(${i})">Retry</button></div>` : '';
+          ? `<div class="msg-failed"><span>Not sent: ${esc(m.error || 'Something went wrong.')}</span><button onclick="retryAI(${i})">Retry</button></div>` : '';
         return `<div class="msg-u"${m.failed ? ' style="opacity:.6;"' : ''}>${esc(m.content)}</div>${failed}`;
       }
       let chip = '';
-      if (m.mem === 'off') chip = `<div class="mem-chip off">🧠 Memory OFF: answered like a normal chatbot, without your history</div>`;
+      if (m.mem === 'off') chip = `<div class="mem-chip off">Memory OFF: answered like a normal chatbot, without your history</div>`;
       else if (Array.isArray(m.mem) && (m.mem.length || m.hints)) {
         const n = m.mem.length, h = m.hints || 0;
-        chip = `<details class="mem-chip on"><summary>🧠 Used ${n} memor${n === 1 ? 'y' : 'ies'}${h ? ` + ${h} reviewed fix${h === 1 ? '' : 'es'}` : ''} from past service</summary>${n ? `<ul>${m.mem.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</details>`;
-      } else if (Array.isArray(m.mem)) chip = `<div class="mem-chip none">🧠 No earlier memory for this yet. This chat is now saved for next time</div>`;
+        chip = `<details class="mem-chip on"><summary>Used ${n} memor${n === 1 ? 'y' : 'ies'}${h ? ` + ${h} reviewed fix${h === 1 ? '' : 'es'}` : ''} from past service</summary>${n ? `<ul>${m.mem.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</details>`;
+      } else if (Array.isArray(m.mem)) chip = `<div class="mem-chip none">No earlier memory for this yet. This chat is now saved for next time</div>`;
       return `<div class="msg-a">${safeMd(m.content)}</div>${chip}`;
     }).join('') : `<div class="msg-a">Hello <strong>${esc(state.user.name)}</strong>! Welcome to <strong>${esc(state.companyName)}</strong>. Tell me what is happening with your ${esc(state.category)} service. I’ll troubleshoot first and only create a service request when you ask me to.</div>`) + (state.chatBusy ? '<div class="msg-a typing" role="status" aria-label="AI is typing"><span></span><span></span><span></span></div>' : '');
     box.scrollTop = box.scrollHeight;
@@ -4142,7 +4143,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     const on = !!state.requestNudge && !state.composeOpen;
     b.classList.toggle('nudge', on);
     const n = state.pendingExtracted.length;
-    b.textContent = n && on ? `📝 Raise service request (${n} issue${n === 1 ? '' : 's'} ready)` : '📝 Raise service request';
+    b.textContent = n && on ? `Raise service request (${n} issue${n === 1 ? '' : 's'} ready)` : 'Raise service request';
     if (tip) tip.style.display = on ? '' : 'none';
     if (on && scroll) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
   }
@@ -4171,7 +4172,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
             ${row('Brand', p.brand, cur.brand)}${row('Model', p.model, cur.model)}${row('Identifier', p.identifier, cur.identifier)}${row('Extra info', p.extra_info, cur.extra_info)}
           </ul>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn btn-primary" onclick="confirmAssetProposal()">✅ Confirm</button>
+            <button class="btn btn-primary" onclick="confirmAssetProposal()">Confirm</button>
             <button class="btn" onclick="dismissAssetProposal()">Dismiss</button>
           </div>
           <div id="assetConfirmErr" style="color:#b91c1c; font-size:12.5px; margin-top:6px;"></div>
@@ -4204,7 +4205,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
       if (!state.user) return;
       state.pendingAsset = null;
       if (data.asset_id) state.selectedAssetId = String(data.asset_id);
-      state.chatHistory.push({ role: 'assistant', content: (p.action === 'create' ? '✅ Device saved to **My Assets**.' : '✅ Device details updated in **My Assets**.') + ' This saves the device only. To send a problem to the technician, tell me to register your issue or tap **Raise service request**.' });
+      state.chatHistory.push({ role: 'assistant', content: (p.action === 'create' ? 'Device saved to **My Assets**.' : 'Device details updated in **My Assets**.') + ' This saves the device only. To send a problem to the technician, tell me to register your issue or tap **Raise service request**.' });
       await refreshDash();
       refreshAssetSelect();
       renderChatMessages();
@@ -4308,7 +4309,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     ov.addEventListener('mousedown', e => { if (e.target === ov) closeClearChat(); });
     ov.innerHTML = `
       <div class="svc-modal" role="dialog" aria-modal="true" aria-labelledby="clrTitle" style="width:min(440px,100%);">
-        <header><div><h3 id="clrTitle">🧹 Clear this chat?</h3></div><button class="svc-x" aria-label="Close" onclick="closeClearChat()">✕</button></header>
+        <header><div><h3 id="clrTitle">Clear this chat?</h3></div><button class="svc-x" aria-label="Close" onclick="closeClearChat()">✕</button></header>
         <div class="svc-body"><p style="font-size:13.5px;line-height:1.6;">The chat screen will start fresh. Your earlier messages stay saved and the AI still remembers your service history, so you won't have to repeat yourself.</p><p class="svc-err" id="clrErr" style="display:none;"></p></div>
         <footer><button class="btn" onclick="closeClearChat()">Cancel</button><button class="btn btn-primary" id="clrGo" onclick="confirmClearChat()">Clear chat</button></footer>
       </div>`;
@@ -4327,7 +4328,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
       const r = await api('/api/ai/chat/clear', jsonOpts('POST', { company_id: state.companyId }));
       if (!state.user) return;
       if (!r.ok) {
-        const e = document.getElementById('clrErr'); if (e) { e.style.display = ''; e.textContent = '⚠ ' + r.error; }
+        const e = document.getElementById('clrErr'); if (e) { e.style.display = ''; e.textContent = '' + r.error; }
         if (go) { go.disabled = false; go.textContent = 'Clear chat'; }
         return;
       }
@@ -4342,8 +4343,8 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
   // ---------- PDF bill: available as soon as the service is completed (Delivered) ----------
   function billBannerHtml(r) {
     if (r.pipeline_stage !== 'Delivered') return '';
-    return `<div class="bill-banner"><div><b>✅ Service completed — please collect your product / device</b><span>${esc(r.asset_name || 'Your product')} is ready. Your bill is generated; download it and show it when you collect your product.</span></div>
-      <button class="btn btn-primary bill-btn" onclick="downloadBill('${esc(r.id)}', this)">🧾 Download bill (PDF)</button></div>`;
+    return `<div class="bill-banner"><div><b>Service completed — please collect your product / device</b><span>${esc(r.asset_name || 'Your product')} is ready. Your bill is generated; download it and show it when you collect your product.</span></div>
+      <button class="btn btn-primary bill-btn" onclick="downloadBill('${esc(r.id)}', this)">Download bill (PDF)</button></div>`;
   }
 
   async function downloadBill(id, btn) {
@@ -4390,10 +4391,10 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     const titles = (r.complaints || []).map(c => c.title).filter(Boolean);
     ov.innerHTML = `
       <div class="svc-modal" role="dialog" aria-modal="true" aria-labelledby="fbTitle">
-        <header><div><h3 id="fbTitle">🎉 Your service is complete!</h3><p>How was your service and our support? It takes a few seconds.</p></div><button class="svc-x" aria-label="Close for now" onclick="closeFeedbackPopup()">✕</button></header>
+        <header><div><h3 id="fbTitle">Your service is complete!</h3><p>How was your service and our support? It takes a few seconds.</p></div><button class="svc-x" aria-label="Close for now" onclick="closeFeedbackPopup()">✕</button></header>
         <div class="svc-body">
           <div class="fb-svc"><b>${esc(r.id)} · ${esc(r.asset_name || '')}</b>${titles.length ? `<small>${esc(titles.slice(0, 3).join(', '))}${titles.length > 3 ? ` +${titles.length - 3} more` : ''}</small>` : ''}</div>
-          <div class="bill-banner" style="padding:10px 12px;margin-bottom:12px;"><span><b style="font-size:13px;">🧾 Your bill is ready</b>Please collect your product / device.</span><button type="button" class="btn bill-btn" onclick="downloadBill('${esc(r.id)}', this)">Download PDF</button></div>
+          <div class="bill-banner" style="padding:10px 12px;margin-bottom:12px;"><span><b style="font-size:13px;">Your bill is ready</b>Please collect your product / device.</span><button type="button" class="btn bill-btn" onclick="downloadBill('${esc(r.id)}', this)">Download PDF</button></div>
           <div class="fb-stars" role="radiogroup" aria-label="Rating">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="fb-star" role="radio" aria-checked="false" aria-label="${n} star${n > 1 ? 's' : ''}" data-n="${n}" onclick="setFbRating(${n})">★</button>`).join('')}</div>
           <div class="fb-label" id="fbWord">Tap a star to rate</div>
           <label class="flabel" for="fbPopComment">Comments (optional)</label>
@@ -4440,7 +4441,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     const r = fbCurrent; if (!r || fbBusy || !fbRating) return;
     const err = document.getElementById('fbPopErr');
     const comment = (document.getElementById('fbPopComment')?.value || '').trim();
-    if (comment.length > 1000) { if (err) { err.style.display = ''; err.textContent = '⚠ Please keep the comment under 1000 characters.'; } return; }
+    if (comment.length > 1000) { if (err) { err.style.display = ''; err.textContent = 'Please keep the comment under 1000 characters.'; } return; }
     fbBusy = true;
     const sb = document.getElementById('fbSubmitBtn'), kb = document.getElementById('fbSkipBtn');
     if (sb) { sb.disabled = true; sb.textContent = 'Sending…'; } if (kb) kb.disabled = true;
@@ -4448,7 +4449,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
       const res = await api('/api/feedback', jsonOpts('POST', { request_id: r.id, company_id: state.companyId, category: state.category, rating: fbRating, comment }));
       if (!state.user) return;
       if (!res.ok && res.status !== 409) {
-        if (err) { err.style.display = ''; err.textContent = '⚠ ' + res.error; }
+        if (err) { err.style.display = ''; err.textContent = '' + res.error; }
         if (sb) { sb.disabled = false; sb.textContent = 'Submit feedback'; } if (kb) kb.disabled = false;
         return;   // the rating and comment stay in the popup so it can be sent again
       }
@@ -4521,7 +4522,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     const assets = state.dash?.assets || [];
     const dr = state.productDraft || {};
     const ov = svcOverlay();
-    const err = state.productErr ? `<p class="svc-err">⚠ ${esc(state.productErr)}</p>` : '';
+    const err = state.productErr ? `<p class="svc-err">${esc(state.productErr)}</p>` : '';
     if (state.productMode === 'select') {
       ov.innerHTML = `
         <div class="svc-modal" role="dialog" aria-modal="true" aria-labelledby="svcTitle">
@@ -4538,7 +4539,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     } else {
       ov.innerHTML = `
         <div class="svc-modal" role="dialog" aria-modal="true" aria-labelledby="svcTitle">
-          <header><div><h3 id="svcTitle">${cfg.icon} Product details</h3><p>This is saved to <b>${esc(cfg.assetTab.replace(/^\S+\s/, ''))}</b> and used for your service request.</p></div><button class="svc-x" aria-label="Close" onclick="cancelSvcFlow()">✕</button></header>
+          <header><div><h3 id="svcTitle">${cfg.icon} Product details</h3><p>This is saved to <b>${esc(cfg.assetTab)}</b> and used for your service request.</p></div><button class="svc-x" aria-label="Close" onclick="cancelSvcFlow()">✕</button></header>
           <div class="svc-body">
             <div id="pdProd"></div>
             ${err}
@@ -4615,9 +4616,9 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     if (aId) VC.ensureIssues(aId, () => { if (state.composeOpen) renderComposeModal(); });
     ov.innerHTML = `
       <div class="svc-modal" role="dialog" aria-modal="true" aria-labelledby="svcTitle">
-        <header><div><h3 id="svcTitle">📝 Raise service request</h3><p>Check the issues, choose how we receive your product, then confirm.</p></div><button class="svc-x" aria-label="Close" ${isConfirming ? 'disabled' : ''} onclick="cancelSvcFlow()">✕</button></header>
+        <header><div><h3 id="svcTitle">Raise service request</h3><p>Check the issues, choose how we receive your product, then confirm.</p></div><button class="svc-x" aria-label="Close" ${isConfirming ? 'disabled' : ''} onclick="cancelSvcFlow()">✕</button></header>
         <div class="svc-body">
-          <div class="svc-chosen"><span>🛠️ <b>${label ? esc(label) : 'No product selected'}</b></span><button class="btn" style="padding:4px 10px;font-size:12px;" ${isConfirming ? 'disabled' : ''} onclick="openProductModal()">Change</button></div>
+          <div class="svc-chosen"><span><b>${label ? esc(label) : 'No product selected'}</b></span><button class="btn" style="padding:4px 10px;font-size:12px;" ${isConfirming ? 'disabled' : ''} onclick="openProductModal()">Change</button></div>
           <label class="flabel">Issues to register (${n})</label>
           <div style="margin-bottom:10px;">${state.pendingExtracted.map((x, i) => `<div class="svc-issue"><span>${esc(x)}${VC.chipFor(aId, x)}</span><button class="btn" style="padding:2px 9px;font-size:12px;" aria-label="Remove issue" ${isConfirming ? 'disabled' : ''} onclick="removePendingIssue(${i})">✕</button></div>`).join('') || '<div style="color:#aeb9df;font-size:13px;padding:6px 0;">No issues yet. Pick one from the list below or type your own.</div>'}</div>
           ${VC.estimateHtml(aId, state.pendingExtracted)}
@@ -4637,9 +4638,9 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
           <select id="serviceSlot" onchange="state.serviceSlot=this.value">
             ${['Next available', 'Morning', 'Afternoon', 'Evening'].map(o => `<option value="${o}" ${(state.serviceSlot || 'Next available') === o ? 'selected' : ''}>${o}</option>`).join('')}
           </select>
-          ${state.confirmError ? `<p class="svc-err">⚠ ${esc(state.confirmError)} Your list is kept, so you can try again.</p>` : ''}
+          ${state.confirmError ? `<p class="svc-err">${esc(state.confirmError)} Your list is kept, so you can try again.</p>` : ''}
         </div>
-        <footer><button class="btn" ${isConfirming ? 'disabled' : ''} onclick="dismissPendingComplaints()">Discard</button><button class="btn btn-primary" ${(n || typed.trim()) && label && !isConfirming ? '' : 'disabled'} onclick="confirmComplaints()">${isConfirming ? '⏳ Registering…' : (state.confirmError ? '🔁 Retry' : '✅ Confirm & Generate Unique IDs')}</button></footer>
+        <footer><button class="btn" ${isConfirming ? 'disabled' : ''} onclick="dismissPendingComplaints()">Discard</button><button class="btn btn-primary" ${(n || typed.trim()) && label && !isConfirming ? '' : 'disabled'} onclick="confirmComplaints()">${isConfirming ? 'Registering…' : (state.confirmError ? 'Retry' : 'Confirm & Generate Unique IDs')}</button></footer>
       </div>`;
     const issueHost = document.getElementById('newIssueHost');
     if (issueHost) {
@@ -4705,7 +4706,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
       state.pendingKey = ''; state.composeOpen = false; state.requestNudge = false;
       const ids = Array.isArray(r.data.complaint_ids) ? r.data.complaint_ids : [];
       const mode = document.getElementById('intakeMode')?.value || 'dropoff';
-      state.chatHistory.push({ role: 'assistant', content: `✅ Registered **${r.data.request_id || 'your request'}** with unique Complaint IDs: \`${ids.join(', ')}\`. ${mode === 'pickup' ? 'Pickup requested — the service centre will coordinate collection and mark the product as received.' : 'Drop-off selected — please bring the product and Complaint ID to the service centre.'} ${r.data.estimate_total != null ? ` Estimated total from the price list: **${VC.inr(r.data.estimate_total)}**. Any issue without a list price is quoted after diagnosis.` : ''} The service centre will confirm your request first, and your **Service Tracker** starts updating from that moment.` });
+      state.chatHistory.push({ role: 'assistant', content: `Registered **${r.data.request_id || 'your request'}** with unique Complaint IDs: \`${ids.join(', ')}\`. ${mode === 'pickup' ? 'Pickup requested — the service centre will coordinate collection and mark the product as received.' : 'Drop-off selected — please bring the product and Complaint ID to the service centre.'} ${r.data.estimate_total != null ? ` Estimated total from the price list: **${VC.inr(r.data.estimate_total)}**. Any issue without a list price is quoted after diagnosis.` : ''} The service centre will confirm your request first, and your **Service Tracker** starts updating from that moment.` });
     } finally {
       isConfirming = false;
       if (state.user) { if (!state.composeOpen) closeSvcModal(); renderChatMessages(); renderConfirmArea(); refreshDash(); }
@@ -4713,11 +4714,11 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
   }
 
   const partsBusy = new Set();
-  async function partsDecision(cid, approve) {
+  async function partsDecision(cid, approve, cost) {
     if (partsBusy.has(cid)) return;
     partsBusy.add(cid);
     try {
-      const r = await api('/api/customer/parts-decision', jsonOpts('POST', { complaint_id: cid, approve }));
+      const r = await api('/api/customer/parts-decision', jsonOpts('POST', { complaint_id: cid, approve, expected_cost: cost }));
       if (!state.user) return;
       if (!r.ok) toast(r.error);
       else toast(approve ? 'Parts approved. The technician can start the repair.' : 'Parts declined. The repair stays on hold.', 'ok');
@@ -4832,19 +4833,19 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
         const rid = esc(r.id);
         return `
         <div class="card" ${confirmed ? '' : 'style="border:2px solid #f59e0b;"'}>
-          <h3>${confirmed ? '' : '<span class="pill warn">🆕 NEW REQUEST</span> '}${rid} — ${esc(r.customer_name)} (${esc(r.category)})</h3>
+          <h3>${confirmed ? '' : '<span class="pill warn">NEW REQUEST</span> '}${rid} — ${esc(r.customer_name)} (${esc(r.category)})</h3>
           <p style="font-size:11px; color:var(--muted); margin-bottom:6px;">Asset: ${esc(r.asset_name || '')} • Created: ${esc(r.created_at)} • ${r.intake_mode === 'pickup' ? 'Pickup' : 'Drop-off'} • ${esc(r.intake_status || 'Received')} • Slot: ${esc(r.service_slot || 'Walk-in / To be coordinated')}${r.cost && (r.cost.items || []).length ? ` • <b>Bill ${closed ? 'final' : 'so far'}: ${VC.inr(r.cost.total)}${r.cost.unpriced ? ` (+${r.cost.unpriced} not priced)` : ''}</b>` : ''}${r.auto_approve_parts ? ' • <b>Customer auto-approves parts</b>' : ''}</p>
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; margin-bottom:4px;">
             <strong>${r.assigned_to ? (mine ? 'Assigned to you' : `Assigned to ${esc(r.assigned_to_name || 'another technician')}`) : 'Unassigned'}</strong>
             ${!r.assigned_to ? `<button class="btn" style="padding:3px 9px; font-size:11px;" onclick="techAssign('${rid}', true)">Claim</button>` : (mine ? `<button class="btn" style="padding:3px 9px; font-size:11px;" onclick="techAssign('${rid}', false)">Release</button>` : '')}
           </div>
-          ${confirmed ? '' : `<div class="unresolved-alert" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"><span>🆕 The customer raised this request and is waiting. Confirm it so their Service Tracker starts updating (you will also be assigned to it).</span><button class="btn btn-primary" style="padding:6px 14px;" ${mine ? '' : 'disabled'} onclick="techConfirmRequest('${rid}')">✅ Confirm request received</button></div>`}
-          ${r.update_request ? `<div class="upd-row"><span>🔔 Customer is waiting for an update (asked ${esc(r.update_request.created_at)})${r.update_request.note ? `: “${esc(r.update_request.note)}”` : ''}. Updating the request clears this.</span>${mine ? `<button class="btn" onclick="techAck('${rid}')">Mark as seen</button>` : ''}</div>` : ''}
-          ${(confirmed && !received && mine && !closed) ? `<div class="unresolved-alert" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"><span>📦 ${esc(r.intake_status)}. When the product reaches the service centre, check it in. Diagnosis and repair buttons unlock after that.</span><button class="btn btn-primary" style="padding:5px 12px; font-size:12px;" onclick="techSetStage('${rid}', 'Received')">Mark product received</button></div>` : ''}
+          ${confirmed ? '' : `<div class="unresolved-alert" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"><span>The customer raised this request and is waiting. Confirm it so their Service Tracker starts updating (you will also be assigned to it).</span><button class="btn btn-primary" style="padding:6px 14px;" ${mine ? '' : 'disabled'} onclick="techConfirmRequest('${rid}')">Confirm request received</button></div>`}
+          ${r.update_request ? `<div class="upd-row"><span>Customer is waiting for an update (asked ${esc(r.update_request.created_at)})${r.update_request.note ? `: “${esc(r.update_request.note)}”` : ''}. Updating the request clears this.</span>${mine ? `<button class="btn" onclick="techAck('${rid}')">Mark as seen</button>` : ''}</div>` : ''}
+          ${(confirmed && !received && mine && !closed) ? `<div class="unresolved-alert" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"><span>${esc(r.intake_status)}. When the product reaches the service centre, check it in. Diagnosis and repair buttons unlock after that.</span><button class="btn btn-primary" style="padding:5px 12px; font-size:12px;" onclick="techSetStage('${rid}', 'Received')">Mark product received</button></div>` : ''}
           ${techRoadmapHtml(r)}
-          ${(allResolved && !closed && confirmed) ? `<div class="ok-alert"><span>🎉 The customer confirmed every repair. Hand the product over and close this service.</span><button class="btn btn-primary" style="padding:6px 14px;" ${mine ? '' : 'disabled'} onclick="techSetStage('${rid}', 'Delivered')">📦 Mark Delivered &amp; Complete</button></div>` : ''}
-          ${closed ? `<div class="ok-alert">✅ Service complete. The customer's dashboard shows this request as Delivered.</div>` : ''}
-          ${unresolved.length ? `<div class="unresolved-alert"><strong>⚠ Previously Unresolved (${unresolved.length}):</strong> ${unresolved.map(u => esc(u)).join(', ')}</div>` : ''}
+          ${(allResolved && !closed && confirmed) ? `<div class="ok-alert"><span>The customer confirmed every repair. Hand the product over and close this service.</span><button class="btn btn-primary" style="padding:6px 14px;" ${mine ? '' : 'disabled'} onclick="techSetStage('${rid}', 'Delivered')">Mark Delivered &amp; Complete</button></div>` : ''}
+          ${closed ? `<div class="ok-alert">Service complete. The customer's dashboard shows this request as Delivered.</div>` : ''}
+          ${unresolved.length ? `<div class="unresolved-alert"><strong>Previously Unresolved (${unresolved.length}):</strong> ${unresolved.map(u => esc(u)).join(', ')}</div>` : ''}
           ${comps.map(c => {
             const cid = esc(c.id);
             const dr = techDrafts[c.id] || {};
@@ -4856,14 +4857,14 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
             const dis = canWork ? '' : 'disabled';
             const act = (label, status, primary) => `<button class="btn${primary ? ' btn-primary' : ''}" ${dis} onclick="techUpdate('${cid}', '${status}')">${label}</button>`;
             const note = (txt, color) => `<span style="font-size:11.5px; color:${color}; align-self:center; font-weight:600;">${txt}</span>`;
-            const startDiag = act('🔎 Start diagnosis', 'Diagnosing'), startRepair = act('🛠 Start repair', 'In Repair', true);
-            const needsParts = act(st === 'Needs Parts' ? '🧩 Revise parts list' : '🧩 Needs parts', 'Needs Parts');
-            const cnf = act('❌ Could not fix', 'Could Not Fix'), done = act('✅ Mark completed', 'Verification Pending', true);
+            const startDiag = act('Start diagnosis', 'Diagnosing'), startRepair = act('Start repair', 'In Repair', true);
+            const needsParts = act(st === 'Needs Parts' ? 'Revise parts list' : 'Needs parts', 'Needs Parts');
+            const cnf = act('Could not fix', 'Could Not Fix'), done = act('Mark completed', 'Verification Pending', true);
             let actions = '';
             if (st === 'Verification Pending') actions = note('Waiting for the customer to verify', '#4338ca');
             else if (st === 'Pending' || st === 'Reopened') actions = startDiag + startRepair + needsParts + cnf;
             else if (st === 'Diagnosing') actions = startRepair + needsParts + cnf;
-            else if (st === 'Needs Parts') actions = (apr === 'Approved' ? startRepair : note(apr === 'Declined' ? '⏸ Customer declined the parts' : '⏳ Waiting for the customer to approve parts', '#b45309')) + needsParts + cnf;
+            else if (st === 'Needs Parts') actions = (apr === 'Approved' ? startRepair : note(apr === 'Declined' ? 'Customer declined the parts' : 'Waiting for the customer to approve parts', '#b45309')) + needsParts + cnf;
             else if (st === 'In Repair') actions = done + needsParts + cnf;
             else if (st === 'Could Not Fix') actions = startDiag + startRepair + needsParts;
             return `
@@ -4872,7 +4873,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
                 <span><strong style="color:var(--primary);">${cid}</strong>: <strong>${esc(c.title)}</strong> <span style="font-size:11px; color:var(--muted);">(${esc(c.updated_at)})</span></span>
                 <span class="badge b-${esc(st.split(' ')[0])}">${esc(st)}</span>
               </div>
-              ${c.parts_needed && apr ? `<div style="font-size:12px; margin-bottom:6px;">🧩 Parts: ${esc(c.parts_needed)}${c.parts_cost != null ? ' — <b>' + VC.inr(c.parts_cost) + '</b>' : ''} <span class="pill ${apr === 'Approved' ? 'ok' : apr === 'Declined' ? 'bad' : 'warn'}">${esc(apr)}</span></div>` : ''}
+              ${c.parts_needed && apr ? `<div style="font-size:12px; margin-bottom:6px;">Parts: ${esc(c.parts_needed)}${c.parts_cost != null ? ' — <b>' + VC.inr(c.parts_cost) + '</b>' : ''} <span class="pill ${apr === 'Approved' ? 'ok' : apr === 'Declined' ? 'bad' : 'warn'}">${esc(apr)}</span></div>` : ''}
               ${resolved ? `
                 <div style="font-size:12px; color:#334155;">${c.diagnosis ? `Diagnosis: ${esc(c.diagnosis)}<br>` : ''}${c.work_performed ? `Work performed: ${esc(c.work_performed)}` : ''}</div>
                 <div style="font-size:11.5px; color:#15803d; margin-top:4px;">✓ Confirmed by the customer. This complaint is closed.${c.final_amount != null ? ` Charge: <b>${c.final_amount === 0 ? 'No charge' : VC.inr(c.final_amount)}</b>` : ''}</div>` : `
@@ -5021,18 +5022,6 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     toast(state.memoryOn === false ? 'Memory OFF: the AI will answer without your history' : 'Memory ON: the AI remembers your service history', 'ok');
   }
 
-  async function toggleDemo(on) {
-    const b = document.getElementById('demoBtn');
-    if (b) { b.disabled = true; b.textContent = on ? '⏳ Loading demo data…' : '⏳ Removing demo data…'; }
-    try {
-      const res = await apiFetch('/api/admin/demo', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ on }) });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) { toast(body.detail || `Could not change demo data (HTTP ${res.status}). Make sure the latest backend.py is deployed.`); }
-      else toast(on ? 'Demo data loaded: demo customers use password Demo@12345' : 'Demo data removed', 'ok');
-    } catch (e) { toast('Network error. Please try again.'); }
-    renderAnalysis(true);
-  }
-
   // ---------- Admin: AI Analysis dashboard (what the AI learned from customers, and what memory is worth) ----------
   async function renderAnalysis(refresh = false) {
     const el = document.getElementById('mainContent');
@@ -5056,20 +5045,20 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     const maxIssue = Math.max(1, ...(d.top_issues || []).map(x => x.count));
     const maxDay = Math.max(1, ...(d.per_day || []).map(x => x.interactions));
     const recs = (a.recommendations || []).map(r => `<div class="an-rec ${esc(r.priority)}"><span class="an-pri">${esc(r.priority)}</span><div><b>${esc(r.title)}</b><p>${esc(r.why)}</p><p class="an-act">➜ ${esc(r.action)}</p></div></div>`).join('') || '<p class="pf-note">No recommendations yet. More activity is needed.</p>';
-    const custRows = (d.customers || []).map(c => `<tr><td><b>${esc(c.name)}</b>${noteFor[c.name] ? `<div class="an-note">${esc(noteFor[c.name])}</div>` : ''}</td><td>${c.interactions}</td><td>${c.memory_assisted}</td><td>${c.complaints}</td><td>${c.open}</td><td>${c.rating == null ? '–' : c.rating + '/5'}</td><td>${c.repeat_issues ? '⚠ ' + c.repeat_issues : '–'}</td></tr>`).join('');
+    const custRows = (d.customers || []).map(c => `<tr><td><b>${esc(c.name)}</b>${noteFor[c.name] ? `<div class="an-note">${esc(noteFor[c.name])}</div>` : ''}</td><td>${c.interactions}</td><td>${c.memory_assisted}</td><td>${c.complaints}</td><td>${c.open}</td><td>${c.rating == null ? '–' : c.rating + '/5'}</td><td>${c.repeat_issues ? '' + c.repeat_issues : '–'}</td></tr>`).join('');
     el.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
-        <h3>🧠 AI Analysis &amp; Recommendations</h3>
+        <h3>AI Analysis &amp; Recommendations</h3>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
           <select style="margin:0; width:auto;" aria-label="Period" onchange="state.anDays = +this.value; renderAnalysis()">
             ${[7, 30, 90].map(n => `<option value="${n}" ${n === days ? 'selected' : ''}>Last ${n} days</option>`).join('')}
           </select>
-          <button class="btn mem-toggle ${d.demo_on ? 'on' : 'off'}" id="demoBtn" title="Load or remove sample customers with weeks of history, for the demo" onclick="toggleDemo(${!d.demo_on})">🎬 Demo data: <b>${d.demo_on ? 'ON' : 'OFF'}</b></button>
+
                     <button class="btn btn-primary" onclick="renderAnalysis(true)">↻ Re-run AI analysis</button>
         </div>
       </div>
       <div class="card an-sum">
-        <div class="an-src">${d.source === 'ai' ? '✨ Written by the AI from your live data' : '📐 Rule-based summary (AI key missing or unavailable)'} · ${esc(d.generated_at || '')}</div>
+        <div class="an-src">${d.source === 'ai' ? 'Written by the AI from your live data' : 'Rule-based summary (AI key missing or unavailable)'} · ${esc(d.generated_at || '')}</div>
         <p>${esc(a.summary || '')}</p>
         ${(a.insights || []).length ? `<ul>${a.insights.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}
       </div>
@@ -5081,7 +5070,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
         <div class="kpi-card green"><div>Customer rating</div><div class="kpi-num" style="color:#16a34a;">${t.avg_rating == null ? '–' : t.avg_rating + '/5'}</div></div>
       </div>
       <div class="card an-mem">
-        <h4>🧠 Why memory matters (Hindsight)</h4>
+        <h4>Why memory matters (Hindsight)</h4>
         <div class="an-memgrid">
           <div><b>${m.hit_rate}%</b><small>of chats used saved memory</small></div>
           <div><b>${num(m.memories_recalled)}</b><small>past details recalled</small></div>
@@ -5094,16 +5083,16 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
         ${(m.curve || []).map(c => bar(c.bucket + ' (' + c.chats + ' chats)', c.hit_rate, 100, '%')).join('')}
         ${m.memory_off_chats ? `<p class="pf-note">${m.memory_off_chats} chats were run with Memory OFF (demo mode) and are not counted above.</p>` : ''}
       </div>
-      <div class="card"><h4>✅ Recommendations for the service company</h4>${recs}</div>
-      <div class="card"><h4>👥 Customers by interaction</h4>
+      <div class="card"><h4>Recommendations for the service company</h4>${recs}</div>
+      <div class="card"><h4>Customers by interaction</h4>
         <div class="table-wrap"><table class="adm-table"><thead><tr><th>Customer</th><th>AI chats</th><th>Memory-assisted</th><th>Complaints</th><th>Open</th><th>Rating</th><th>Repeat issues</th></tr></thead><tbody>${custRows || '<tr><td colspan="7">No customer activity in this period.</td></tr>'}</tbody></table></div>
       </div>
       <div class="an-two">
-        <div class="card"><h4>🔧 Most common issues</h4>${(d.top_issues || []).map(x => bar(x.issue, x.count, maxIssue)).join('') || '<p class="pf-note">No complaints yet.</p>'}
+        <div class="card"><h4>Most common issues</h4>${(d.top_issues || []).map(x => bar(x.issue, x.count, maxIssue)).join('') || '<p class="pf-note">No complaints yet.</p>'}
           ${(d.by_category || []).length ? `<h5>By service</h5>${d.by_category.map(x => bar(x.category, x.count, Math.max(...d.by_category.map(y => y.count)))).join('')}` : ''}</div>
-        <div class="card"><h4>📈 AI chats per day</h4>${(d.per_day || []).map(x => bar(x.day.slice(5), x.interactions, maxDay)).join('')}</div>
+        <div class="card"><h4>AI chats per day</h4>${(d.per_day || []).map(x => bar(x.day.slice(5), x.interactions, maxDay)).join('')}</div>
       </div>
-      ${(d.low_feedback || []).length ? `<div class="card"><h4>⚠ Low ratings to review</h4>${d.low_feedback.map(f => `<p style="font-size:13px;margin:6px 0;">${f.rating}/5: ${esc(f.comment)}</p>`).join('')}</div>` : ''}`;
+      ${(d.low_feedback || []).length ? `<div class="card"><h4>Low ratings to review</h4>${d.low_feedback.map(f => `<p style="font-size:13px;margin:6px 0;">${f.rating}/5: ${esc(f.comment)}</p>`).join('')}</div>` : ''}`;
   }
 
   async function renderAdminView(tab = state.adminTab || 'overview', btn = null, useCache = false) {
@@ -5114,6 +5103,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     }
     const mc0 = document.getElementById('mainContent');
     if (mc0 && tab !== 'analysis' && (btn || !mc0.firstElementChild)) mc0.innerHTML = skeletonHtml('admin');
+    if (tab === 'monitor') { window.monFetch = apiFetch; renderMonitor(); return; }
     if (tab === 'catalog') { VC.adminRender(); return; }
     if (tab === 'analysis') { renderAnalysis(); return; }   // AI analysis dashboard has its own endpoint   // the product and price list has its own screen and endpoints
     const q = (document.getElementById('globalSearch')?.value || '').trim().toLowerCase();
@@ -5141,7 +5131,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     if (tab === 'overview') {
       el.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-          <h3>🛡️ Security & Platform Overview</h3>
+          <h3>Security & Platform Overview</h3>
           <button class="btn" onclick="renderAdminView('overview')">↻ Refresh Live Data</button>
         </div>
         <div class="kpi-grid">
@@ -5151,17 +5141,17 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
           <div class="kpi-card green"><div>Total Users</div><div class="kpi-num" style="color:#16a34a;">${counts.users}</div></div>
         </div>
         <div class="card">
-          <h4 style="margin-bottom:8px;">⚡ Service Integrations Status</h4>
+          <h4 style="margin-bottom:8px;">Service Integrations Status</h4>
           <p style="font-size:13px;">
-            Hindsight: ${data.configured?.hindsight ? '✅ Active' : '❌ Missing'} &nbsp;|&nbsp;
-            Groq AI: ${data.configured?.groq ? '✅ Active' : '❌ Missing'} &nbsp;|&nbsp;
-            Gmail SMTP: ${data.configured?.smtp ? '✅ Active' : '❌ Missing'} &nbsp;|&nbsp;
+            Hindsight: ${data.configured?.hindsight ? 'Active' : 'Missing'} &nbsp;|&nbsp;
+            Groq AI: ${data.configured?.groq ? 'Active' : 'Missing'} &nbsp;|&nbsp;
+            Gmail SMTP: ${data.configured?.smtp ? 'Active' : 'Missing'} &nbsp;|&nbsp;
 
           </p>
         </div>
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <h4>🚨 Recent Security Events</h4>
+            <h4>Recent Security Events</h4>
             <button class="btn" style="font-size:12px;" onclick="renderAdminView('logs')">View All Logs →</button>
           </div>
           <div class="table-wrap">
@@ -5187,7 +5177,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
       el.innerHTML = `
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <h3>🛡️ Real-Time Active Sessions (${sessions.length})</h3>
+            <h3>Real-Time Active Sessions (${sessions.length})</h3>
             <button class="btn" onclick="renderAdminView('sessions')">↻ Refresh</button>
           </div>
           <div class="table-wrap">
@@ -5201,7 +5191,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
                     <td><code>${esc(s.ip_address)}</code></td>
                     <td>${s.revoked ? '<span class="badge b-Could">ENDED</span>' : s.expired ? '<span class="badge b-Could">EXPIRED</span>' : '<span class="badge b-Resolved">ACTIVE</span>'}</td>
                     <td style="font-size:11.5px;">Start: ${esc(s.created_at)}<br>Seen: ${esc(s.last_seen)}${s.ended_at ? `<br>End: ${esc(s.ended_at)}` : ''}</td>
-                    <td>${!s.revoked && !s.expired ? `<button class="btn" style="color:#dc2626; border-color:#fecaca; padding:5px 10px; font-size:12px;" data-jti="${esc(s.jti)}" onclick="terminateSession(this.dataset.jti)">⛔ Terminate</button>` : '<span style="color:var(--muted); font-size:11.5px;">Closed</span>'}</td>
+                    <td>${!s.revoked && !s.expired ? `<button class="btn" style="color:#dc2626; border-color:#fecaca; padding:5px 10px; font-size:12px;" data-jti="${esc(s.jti)}" onclick="terminateSession(this.dataset.jti)">Terminate</button>` : '<span style="color:var(--muted); font-size:11.5px;">Closed</span>'}</td>
                   </tr>`).join('') || '<tr><td colspan="6">No sessions match your search.</td></tr>'}
               </tbody>
             </table>
@@ -5226,9 +5216,9 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
                         <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
                           <input id="uname-${u.id}" value="${esc(u.username)}" style="margin:0; width:115px; padding:5px 7px; font-size:12px;" />
                           <button class="btn" style="padding:5px 8px; font-size:11.5px;" onclick="changeUsername(${u.id})">Rename</button>
-                          <button class="btn" style="padding:5px 8px; font-size:11.5px;" onclick="adminEditUser(${u.id})">✏️ Edit</button>
-                          <button class="btn" style="padding:5px 8px; font-size:11.5px; color:${u.is_suspended ? '#16a34a' : '#d97706'};" onclick="toggleSuspend(${u.id}, ${!u.is_suspended})">${u.is_suspended ? '✅ Unsuspend' : '🚫 Suspend'}</button>
-                          <button class="btn" style="padding:5px 8px; font-size:11.5px; color:#dc2626;" onclick="adminDeleteUser(${u.id})">🗑️</button>
+                          <button class="btn" style="padding:5px 8px; font-size:11.5px;" onclick="adminEditUser(${u.id})">Edit</button>
+                          <button class="btn" style="padding:5px 8px; font-size:11.5px; color:${u.is_suspended ? '#16a34a' : '#d97706'};" onclick="toggleSuspend(${u.id}, ${!u.is_suspended})">${u.is_suspended ? 'Unsuspend' : 'Suspend'}</button>
+                          <button class="btn" style="padding:5px 8px; font-size:11.5px; color:#dc2626;" onclick="adminDeleteUser(${u.id})">Delete</button>
                         </div>` : `<span style="font-size:11.5px; color:var(--muted);">Managed via .env</span>`}
                     </td>
                   </tr>`).join('') || '<tr><td colspan="6">No accounts match your filter.</td></tr>'}
@@ -5266,7 +5256,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
             <div>
-              <h3>👥 User Accounts & Governance (<span id="admAccCount">${counts.users_matched}</span>)</h3>
+              <h3>User Accounts & Governance (<span id="admAccCount">${counts.users_matched}</span>)</h3>
               <p style="font-size:12px; color:var(--muted);">System accounts (admin, technician) are locked to <code>.env</code>.</p>
             </div>
             <div style="display:flex; gap:8px; align-items:center;">
@@ -5286,7 +5276,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
       el.innerHTML = `
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <h4>🔍 Security Audit Logs (${secLogs.length})</h4>
+            <h4>Security Audit Logs (${secLogs.length})</h4>
             <button class="btn" onclick="renderAdminView('logs')">↻ Refresh</button>
           </div>
           <div class="table-wrap" style="max-height:300px;">
@@ -5307,7 +5297,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
           </div>
         </div>
         <div class="card">
-          <h4 style="margin-bottom:10px;">📡 Live API Traffic Monitor (${trafLogs.length})</h4>
+          <h4 style="margin-bottom:10px;">Live API Traffic Monitor (${trafLogs.length})</h4>
           <div class="table-wrap" style="max-height:280px;">
             <table class="adm-table">
               <thead><tr><th>Method</th><th>Endpoint</th><th>Status</th><th>IP Address</th><th>Time</th></tr></thead>
@@ -5328,7 +5318,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
       const comps = data.complaints.filter(c => !q || c.id.toLowerCase().includes(q) || c.title.toLowerCase().includes(q) || c.status.toLowerCase().includes(q));
       el.innerHTML = `
         <div class="card">
-          <h4 style="margin-bottom:10px;">📋 All Platform Complaints (${comps.length})</h4>
+          <h4 style="margin-bottom:10px;">All Platform Complaints (${comps.length})</h4>
           <div class="table-wrap" style="max-height:300px;">
             <table class="adm-table">
               <thead><tr><th>ID</th><th>Request</th><th>Complaint</th><th>Status</th><th>Updated</th></tr></thead>
@@ -5351,7 +5341,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
             <div style="padding:10px; background:#f8fafc; border-radius:8px; margin-top:8px; font-size:13px;">
               <strong>${esc(f.customer_name)}</strong> (${esc(f.category)}) — <strong>${f.rating}/5 ★</strong> <span style="color:var(--muted); font-size:11px;">(${esc(f.created_at)})</span>
               <p style="margin:4px 0;">"${esc(f.comment)}"</p>
-              <p style="color:var(--primary); font-size:12px;">🤖 AI Insight: ${esc(f.ai_analysis)}</p>
+              <p style="color:var(--primary); font-size:12px;">AI Insight: ${esc(f.ai_analysis)}</p>
             </div>`).join('') || '<p style="color:var(--muted); font-size:13px;">No feedback submitted yet.</p>'}
           ${more(data.feedbacks.length, counts.feedbacks)}
         </div>`;
@@ -5361,7 +5351,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
         <div class="card" style="max-width:640px;">
           <h4 style="margin-bottom:10px;">⚙️ Server AI, Hindsight & Email (Admin Only)</h4>
           <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
-            Active: Hindsight ${data.configured?.hindsight ? '✅' : '❌'} • Groq ${data.configured?.groq ? '✅' : '❌'} • Gmail SMTP ${data.configured?.smtp ? '✅' : '❌'}
+            Active: Hindsight ${data.configured?.hindsight ? 'Yes' : 'No'} • Groq ${data.configured?.groq ? 'Yes' : 'No'} • Gmail SMTP ${data.configured?.smtp ? 'Yes' : 'No'}
           </p>
           <input id="admH" type="password" placeholder="Hindsight API Key (leave blank to keep current)" />
           <input id="admG" type="password" placeholder="Groq API Key (leave blank to keep current)" />
@@ -5676,8 +5666,8 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
 (() => {
   // Technician assistant: a floating chat that reads the live queue on the server. It never edits records.
   const root = document.createElement('div'); root.id = 'techAiRoot'; root.hidden = true;
-  root.innerHTML = `<button class="tai-fab" type="button" aria-expanded="false" aria-controls="taiPanel">🤖 Assistant</button>
-    <section class="tai" id="taiPanel" role="dialog" aria-label="Technician assistant"><header><span>🤖 Technician Assistant</span><button type="button" aria-label="Close">✕</button></header>
+  root.innerHTML = `<button class="tai-fab" type="button" aria-expanded="false" aria-controls="taiPanel">Assistant</button>
+    <section class="tai" id="taiPanel" role="dialog" aria-label="Technician assistant"><header><span>Technician Assistant</span><button type="button" aria-label="Close">✕</button></header>
     <div class="tai-msgs" id="taiMsgs" aria-live="polite"></div>
     <div class="tai-chips"></div>
     <form><input id="taiInput" maxlength="1500" placeholder="Ask about your queue, a request ID or a repair..." autocomplete="off" aria-label="Message" /><button class="btn btn-primary" type="submit">Send</button></form></section>`;
@@ -5732,7 +5722,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
       wait.innerHTML = md(r.data.reply);
       hist.push({ role: 'user', content: text }, { role: 'assistant', content: r.data.reply });
       setChips((r.data.follow_ups || []).map(t => [t, true]));
-    } else { wait.classList.add('err'); wait.textContent = '⚠ ' + (r.error || 'The assistant is unavailable.'); }
+    } else { wait.classList.add('err'); wait.textContent = '' + (r.error || 'The assistant is unavailable.'); }
     msgs.scrollTop = msgs.scrollHeight; busy = false;
   };
   // Suggestion chips: full questions are sent with one tap; the starters that end in "SV-" wait for the request ID to be typed.
@@ -5849,5 +5839,266 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
   new MutationObserver(apply).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
 })();
 </script>
+<style id="unslop">
+/* Redesign based on the unslop method by Damir Sokolovsky (CC BY 4.0) */
+:root,body,#dashPage,#authPage,#landingPage.landing{--canvas:#111314;--ink:#111314;--card:#191c1e;--border:#2c3134;--text:#eceeef;--muted:#a3abb0;--primary:#0f766e!important;--side-bg:#151719!important;--side-hover:#212527!important;--hero-grad:#191c1e!important;--vio:#0f766e;--lav:#5eead4;--sky:#5eead4;--t1:#eceeef;--t2:#a3abb0;--glass-line:#2c3134}
+body,#landingPage.landing,#dashPage,#authPage,button,input,select,textarea,h1,h2,h3,h4{font-family:Inter,system-ui,sans-serif!important}
+body{background:var(--canvas)!important}
+#bgFx{background:var(--canvas)!important}
+#landingPage.landing,#authPage.auth-wrap,#dashPage,#dashPage main,.vs{background:transparent!important}
+/* no glows, glass or decoration */
+#bgGlow,.vs #glow,.intro-glow,.orb,#landingPage::before,#vambIntro::after,#authPage::before,.bento::before,.dev-card::before,.card::after,.kpi-card::after,.svc-prod::after{display:none!important}
+*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-shadow:none!important}
+.card,.kpi-card,.glass,.comp-card,.landing-feature,.otp-card,.dev-card,.hero-top,.auth-left{background:var(--card)!important;border:1px solid var(--border)!important;border-radius:12px!important;box-shadow:none!important}
+.card:hover,.kpi-card:hover,.comp-card:hover,.dev-card:hover,.landing-feature:hover,.btn:hover{transform:none!important;box-shadow:none!important}
+.btn{border-radius:8px!important;box-shadow:none!important}
+.btn-primary,.msg-u,.tai-msgs .u,.tai-fab,.nav-item.active,.mc.u{background:var(--primary)!important;border-color:var(--primary)!important;color:#fff!important;box-shadow:none!important}
+.vs h1 span,#landingPage h1 span{background:none!important;color:var(--lav)!important;-webkit-text-fill-color:var(--lav)!important}
+.vs .down,.vline i,.road-track li::after,.road-track li::before,.btn.nudge{animation:none!important}
+input,select,textarea,.trk-comp{background:#141718!important;border-color:var(--border)!important;color:var(--text)!important;border-radius:8px!important}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--lav)!important;outline-offset:2px}
+/* signature: each request is a job ticket */
+.trk-head{border-bottom:2px dashed var(--border);padding-bottom:12px}
+.trk-title h3{font-variant-numeric:tabular-nums}
+.trk-badges .badge{border:1.5px solid currentColor!important;border-radius:4px!important;background:none!important;font-weight:700}
+.rm{padding-bottom:12px;border-bottom:2px dashed var(--border)}
+.rm-track i,.rm li.done .dot,.rm li.done::after{background:var(--primary)!important;box-shadow:none!important;color:#fff}
+.rm li.curr .dot{background:var(--card)!important;border:2px solid var(--lav)!important;box-shadow:none!important;animation:none!important}
+.rm li.curr.wait .dot{border-color:#e0a93b!important}
+.rm li.curr.bad .dot{border-color:#e5686b!important}
+.dev-ico:empty{display:none}
+button[onclick*="Memory"],button[onclick*="openClearChat"],a[href^="tel:"].btn,button[onclick*="adminDeleteUser"]{width:auto!important;min-width:40px;padding-left:10px!important;padding-right:10px!important;font-size:12px!important}
+</style>
+<style id="unslop">
+/* Direction: calm service desk. Neutral surfaces, one teal accent, line icons. Method: unslop by @heydamir (CC BY 4.0) */
+#sidebar .nav-item .ni{display:grid!important;place-items:center;width:22px;height:22px;flex:none}
+#sidebar .ni svg,#tray svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+html body #dashPage #sidebar .nav-item{color:#a3abb0;min-height:44px;border-radius:12px;transform:none}
+html body #dashPage #sidebar .nav-item:hover{color:#eceeef;background:#ffffff0d}
+html body #dashPage #sidebar .nav-item.active{color:#eceeef;background:#ffffff14!important;border-color:#ffffff1f!important;box-shadow:none!important}
+html body #dashPage #sidebar .nav-item.active .ni{color:#2dd4bf}
+html body #dashPage #sidebar .nav-item.active::before{background:#2dd4bf;box-shadow:none}
+body.nav-hidden #sidebar .nav-item{position:relative}
+#dashPage :focus-visible,#tray :focus-visible{outline:2px solid #2dd4bf;outline-offset:2px}
+#tray{display:none}
+@media(max-width:900px){
+ #tray.on{display:flex;position:fixed;z-index:60;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:6px;gap:4px;border-radius:24px;background:#191c1e;border:1px solid #ffffff1a;box-shadow:0 8px 24px #0006}
+ #tray button{position:relative;flex:1;min-width:0;padding:4px 1px;letter-spacing:-.01em;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid transparent;border-radius:18px;background:none;color:#a3abb0;font:500 11px/1.2 inherit;font-family:inherit}
+ #tray button span{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ #tray button.active{background:#ffffff14;border-color:#ffffff24;color:#eceeef}
+ #tray button.active svg{color:#2dd4bf}
+ #tray b{position:absolute;top:6px;right:22%;width:8px;height:8px;border-radius:4px;background:#dc2626}
+ body.has-tray #mainContent{padding-bottom:96px!important}
+ body.has-tray .tai-fab{bottom:calc(90px + env(safe-area-inset-bottom,0px))!important}
+ body.has-tray #dashPage.menu-open~#tray,#dashPage.menu-open #tray{display:none}
+}
+@media(max-width:700px){
+ #mainContent table.cards,#mainContent table.cards tbody,#mainContent table.cards tr,#mainContent table.cards td{display:block;width:100%!important;min-width:0!important;box-sizing:border-box}
+ #mainContent table.cards thead{display:none}
+ #mainContent table.cards tr{margin:0 0 12px;padding:8px 12px;border:1px solid #ffffff1a;border-radius:14px}
+ #mainContent table.cards td{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 0!important;border:0!important;text-align:right;overflow-wrap:anywhere}
+ #mainContent table.cards td[data-label]::before{content:attr(data-label);color:#a3abb0;text-align:left;font-size:12px}
+}
+</style>
+<script id="unslop-js">
+(function(){
+var P={monitor:'M3 4h18v13H3zM7 11h2l2-3 3 6 1-3h2M8 21h8',overview:'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
+ai:'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+tracking:'M3 12h4l3-8 4 16 3-8h4',
+assets:'M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8',
+feedback:'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z',
+profile:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21a8 8 0 0 1 16 0',
+notifications:'M6 9a6 6 0 0 1 12 0c0 6 3 7 3 8H3c0-1 3-2 3-8M10 21h4',
+sessions:'M3 4h18v12H3zM8 21h8M12 16v5',
+accounts:'M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6',
+logs:'M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h8',
+complaints:'M12 3L2 21h20zM12 10v4M12 17.5v.5',
+analysis:'M4 3v18h17M8 17v-5M13 17V8M18 17v-9',
+catalog:'M3 12V3h9l9 9-9 9zM7.5 7.5h.01',
+settings:'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M16 4v4M10 10v4M18 16v4',
+more:'M4 6h16M4 12h16M4 18h16'};
+var svg=function(k){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(P[k]||P.overview)+'"/></svg>'};
+var sb=document.getElementById('sidebar'),dash=document.getElementById('dashPage'),main=document.getElementById('mainContent');
+if(!sb||!dash)return;
+var tray=document.createElement('nav');tray.id='tray';tray.setAttribute('aria-label','Quick navigation');document.body.appendChild(tray);
+var key=function(b){return b.dataset.tab||((b.getAttribute('onclick')||'').match(/View\('(\w+)'/)||[])[1]||'overview'};
+var last='',queued=false;
+function paint(){
+ queued=false;
+ var items=[].slice.call(sb.querySelectorAll('.nav-item'));
+ items.forEach(function(b){
+  var i=b.querySelector('.ni'),k=key(b);
+  if(i&&i.dataset.k!==k){i.dataset.k=k;i.className='ni';i.innerHTML=svg(k)}
+  var t=b.querySelector('.nt');if(t){var c=t.textContent.replace(/^[^A-Za-z0-9]+/,'');if(c!==t.textContent)t.textContent=c}
+ });
+ var on=items.length>1&&dash.getClientRects().length>0;
+ tray.classList.toggle('on',on);document.body.classList.toggle('has-tray',on);
+ var pick=items.slice(0,4);
+ var sig=pick.map(function(b){return key(b)+b.classList.contains('active')+!!b.querySelector('.nav-badge')}).join()+items.some(function(b,n){return n>3&&b.classList.contains('active')});
+ if(sig!==last){last=sig;tray.innerHTML='';
+  pick.concat(null).forEach(function(src){
+   var b=document.createElement('button');b.type='button';
+   var k=src?key(src):'more',label=src?(src.querySelector('.nt')||src).textContent:'More';
+   var short={'Live Monitor':'Monitor','Dashboard':'Home','My Vehicles':'Vehicles','Chat with AI':'AI chat','Service Tracker':'Tracker','Security Overview':'Security','Active Sessions':'Sessions','Accounts & Roles':'Accounts','Audit & Traffic':'Audit'};
+   b.innerHTML=svg(k)+'<span></span>'+(src&&src.querySelector('.nav-badge')?'<b></b>':'');
+   b.querySelector('span').textContent=short[label]||label;
+   if(src?src.classList.contains('active'):items.some(function(x,n){return n>3&&x.classList.contains('active')}))b.className='active';
+   b.onclick=function(e){e.stopPropagation();if(src)src.click();else{var m=document.getElementById('menuBtn');if(m)m.click()}};
+   tray.appendChild(b);
+  });
+ }
+ if(main)main.querySelectorAll('table').forEach(function(t){
+  var h=[].map.call(t.querySelectorAll('thead th, tr:first-child th'),function(x){return x.textContent.trim()});
+  if(!h.length)return;t.classList.add('cards');
+  t.querySelectorAll('tr').forEach(function(r){[].forEach.call(r.children,function(d,n){if(d.tagName==='TD'&&d.colSpan===1&&h[n])d.setAttribute('data-label',h[n])})});
+ });
+}
+function queue(){if(!queued){queued=true;requestAnimationFrame(paint)}}
+var mo=new MutationObserver(queue);
+mo.observe(dash,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden']});
+mo.observe(document.body,{attributes:true,attributeFilter:['class']});
+queue();
+})();
+</script>
+<style id="chat-mobile">
+.svc-open,#sheet{display:none}
+@media(max-width:900px){
+ html body .ai-card .ai-actions .ai-act{font-size:0!important}
+ html body .ai-card .ai-actions .ai-act .lbl{display:block!important;font-size:12px}
+ html body .ai-card .ai-actions a.ai-act .lbl,html body .ai-card .ai-actions #clearChatBtn .lbl{font-size:0}
+ html body .ai-card .ai-actions .ai-act b,html body .ai-card .ai-actions .mem-count{font-size:11px}
+ html body .svc-widget .svc-chips{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important}
+ html body .svc-widget .svc-chips .part-chip{width:100%;min-width:0;min-height:44px;white-space:normal;padding:6px}
+ html body .ai-card .ai-quick{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important}
+ html body .ai-card .ai-quick>.btn:not(#raiseReqBtn):not(.svc-open){display:none!important}
+ html body .ai-card .ai-quick>.btn{display:block;width:100%;min-width:0;min-height:48px;white-space:normal}
+ #sheet.on{display:flex;position:fixed;inset:0;z-index:90;align-items:flex-end;background:#0009}
+ #sheet>div{width:100%;max-height:75dvh;overflow:auto;display:grid;gap:8px;padding:16px 16px calc(20px + env(safe-area-inset-bottom,0px));background:#191c1e;border-radius:24px 24px 0 0;border-top:1px solid #ffffff24}
+ #sheet button{min-height:52px;border-radius:14px;border:1px solid #ffffff1f;background:#ffffff0d;color:#eceeef;font:600 15px/1.3 inherit;font-family:inherit}
+}
+</style>
+<script id="chat-mobile-js">
+(function(){
+var main=document.getElementById('mainContent');if(!main)return;
+var sheet=document.createElement('div');sheet.id='sheet';sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-label','Service options');document.body.appendChild(sheet);
+var close=function(){sheet.classList.remove('on')};
+sheet.onclick=function(e){if(e.target===sheet)close()};
+document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+function open(row){
+ var box=document.createElement('div');
+ [].filter.call(row.children,function(x){return !x.classList.contains('svc-open')}).concat([].slice.call(main.querySelectorAll('.svc-widget button'))).concat(null).forEach(function(src){
+  var b=document.createElement('button');b.type='button';b.textContent=src?src.textContent.trim():'Close';
+  b.onclick=function(){close();if(src)src.click()};box.appendChild(b);
+ });
+ sheet.innerHTML='';sheet.appendChild(box);sheet.classList.add('on');
+}
+function add(){
+ var row=main.querySelector('.ai-quick');if(!row||row.querySelector('.svc-open'))return;
+ var b=document.createElement('button');b.type='button';b.className='btn svc-open';b.textContent='Services & parts';
+ b.onclick=function(){open(row)};row.insertBefore(b,row.firstChild);
+}
+new MutationObserver(add).observe(main,{childList:true,subtree:true});add();
+})();
+</script>
+<style id="chat-focus">
+@media(max-width:900px){
+ html body.has-tray #dashPage #mainContent .card.ai-card{position:fixed!important;left:0;right:0;top:0;bottom:calc(84px + env(safe-area-inset-bottom,0px));height:auto!important;max-height:none!important;z-index:50;margin:0!important;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px!important;border-radius:0;background:#141618!important;display:flex;flex-direction:column;gap:8px;overflow-y:auto;transform:none!important;animation:none!important}
+ html body #mainContent:has(.ai-card),html body #mainContent:has(.ai-card)>*{transform:none!important;animation:none!important;filter:none!important;backdrop-filter:none!important}
+ html body.has-tray .ai-card>*{flex:none;margin:0!important}
+ html body.has-tray .ai-card .ai-head{margin:0!important;gap:6px!important}
+ html body.has-tray .ai-card .ai-head h3{font-size:14px;margin:0}
+ html body.has-tray .ai-card select{min-height:40px;padding-top:6px;padding-bottom:6px}
+ html body.has-tray .ai-card .ai-actions .ai-act{min-height:40px!important;height:40px;padding:2px 4px!important}
+ html body.has-tray .ai-card .svc-widget{display:none!important}
+ html body.has-tray #dashPage .ai-card #chatBox{flex:1 1 0!important;height:auto!important;min-height:220px!important;padding:10px!important;background:#0e1011!important}
+ html body.has-tray .ai-card .ai-quick>.btn{min-height:40px!important}
+ html body.has-tray .ai-card .ai-composer input{min-height:48px;min-width:0;font-size:16px}
+ html body.has-tray .tai-fab,html body.has-tray #xband:has(~#mainContent .ai-card){display:none!important}
+}
+</style>
+<style id="monitor">
+#mon{display:grid;gap:12px}#mon .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#mon .bar input{margin:0;flex:1;min-width:160px}
+#mon .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+#mon .stats div{padding:12px;border:1px solid #ffffff1a;border-radius:12px}#mon .stats b{display:block;font-size:22px}
+#mon .wrap{overflow:auto;max-height:65vh}#mon table{width:100%;border-collapse:collapse;font-size:13px}
+#mon th,#mon td{text-align:left;padding:8px;border-bottom:1px solid #ffffff14;vertical-align:top}
+#mon .btn.on{background:#0f766e!important;border-color:#2dd4bf!important}
+</style>
+<script id="monitor-js">
+(function(){
+var tab='sessions',q='',data=null,timer,busy=false;
+var TABS={sessions:['Sessions',['status','username','role','ip_address','device','os','browser','created_at','last_seen']],
+security:['Security events',['created_at','event_type','username','ip_address','device','os','browser','detail']],
+traffic:['API traffic',['created_at','method','path','status_code','ip_address','device','browser']]};
+var h=function(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var label=function(c){return (c.charAt(0).toUpperCase()+c.slice(1)).replace(/_/g,' ').replace('Ip ','IP ').replace(/^Os$/,'System')};
+function draw(){
+ var box=document.getElementById('monBody');if(!box||!data)return;
+ var cols=TABS[tab][1],rows=data[tab].filter(function(r){return !q||cols.some(function(c){return String(r[c]).toLowerCase().indexOf(q)>-1})});
+ var s=data.sessions,on=s.filter(function(r){return r.status==='Online'});
+ document.getElementById('monStats').innerHTML=[['Online now',on.length],['Unique IPs online',new Set(on.map(function(r){return r.ip_address})).size],['Phones online',on.filter(function(r){return r.device==='Phone'}).length],['Failed or blocked, last 100 events',data.security.filter(function(r){return /FAIL|BLOCK/.test(r.event_type)}).length]].map(function(x){return '<div><b>'+x[1]+'</b>'+x[0]+'</div>'}).join('');
+ var y=box.scrollTop;
+ box.innerHTML='<table><thead><tr>'+cols.map(function(c){return '<th>'+label(c)+'</th>'}).join('')+(tab==='sessions'?'<th>Action</th>':'')+'</tr></thead><tbody>'+rows.map(function(r){return '<tr title="'+h(r.user_agent)+'">'+cols.map(function(c){return '<td>'+h(r[c])+'</td>'}).join('')+(tab==='sessions'?'<td>'+(r.status==='Online'||r.status==='Idle'?'<button class="btn" data-end="'+h(r.jti)+'">End session</button>':'')+'</td>':'')+'</tr>'}).join('')+'</tbody></table>';
+ box.scrollTop=y;
+}
+async function load(){
+ clearTimeout(timer);
+ if(!document.getElementById('mon'))return;
+ if(!document.hidden&&!busy){busy=true;
+  var res=await window.monFetch('/api/admin/monitor');busy=false;
+  var note=document.getElementById('monNote');if(!note)return;
+  if(res.ok){data=await res.json();note.textContent='Updated '+data.server_time+' (server time)';draw()}else note.textContent='Could not refresh. Retrying.';
+ }
+ clearTimeout(timer);timer=setTimeout(load,5000);
+}
+window.renderMonitor=function(){
+ var m=document.getElementById('mainContent');if(!m)return;
+ if(document.getElementById('mon'))return load();
+ m.innerHTML='<div class="card" id="mon"><h3>Live monitor</h3><div class="stats" id="monStats"></div><div class="bar">'+Object.keys(TABS).map(function(k){return '<button class="btn'+(k===tab?' on':'')+'" data-tab2="'+k+'">'+TABS[k][0]+'</button>'}).join('')+'<input id="monQ" type="search" placeholder="Search user, IP or device" aria-label="Search"></div><div class="bar"><button class="btn" data-dl="csv">Download CSV</button><button class="btn" data-dl="xlsx">Download Excel</button><span id="monNote" role="status">Loading</span></div><div class="wrap" id="monBody"></div></div>';
+ var root=document.getElementById('mon'),input=document.getElementById('monQ');input.value=q;
+ input.oninput=function(){q=input.value.trim().toLowerCase();draw()};
+ root.onclick=async function(e){
+  var b=e.target.closest('button');if(!b)return;var d=b.dataset;
+  if(d.tab2){tab=d.tab2;root.querySelectorAll('[data-tab2]').forEach(function(x){x.classList.toggle('on',x===b)});draw()}
+  if(d.dl){b.disabled=true;var res=await window.monFetch('/api/admin/export/'+tab+'.'+d.dl);b.disabled=false;
+   if(!res.ok){document.getElementById('monNote').textContent='Download failed. Try again.';return}
+   var a=document.createElement('a');a.href=URL.createObjectURL(await res.blob());a.download='vambls-'+tab+'.'+d.dl;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)}
+  if(d.end){if(b.textContent!=='Confirm end'){b.textContent='Confirm end';return}
+   b.disabled=true;await window.monFetch('/api/admin/sessions/'+encodeURIComponent(d.end)+'/terminate',{method:'POST'});load()}
+ };
+ load();
+};
+})();
+</script>
+<style id="chat-bar">
+.chat-bar{display:none}
+@media(max-width:900px){
+ html body.has-tray .ai-card .chat-bar{display:flex;align-items:center;gap:12px;min-height:56px;padding:4px 0 10px;border-bottom:1px solid #ffffff1a}
+ .chat-bar img{width:44px!important;min-width:44px;height:44px!important;border-radius:12px;object-fit:cover;flex:none}
+ .chat-bar div{min-width:0}
+ .chat-bar strong{display:block;font-size:17px;line-height:1.3;color:#f4f5f6}
+ .chat-bar span{display:block;margin-top:2px;font-size:12px;line-height:1.4;color:#a3abb0}
+ html body.has-tray .ai-card .ai-head h3{display:none}
+ html body.has-tray #dashPage #mainContent .card.ai-card{gap:10px;padding-left:12px!important;padding-right:12px!important;padding-top:calc(10px + env(safe-area-inset-top,0px))!important}
+}
+</style>
+<script id="chat-bar-js">
+(function(){
+var main=document.getElementById('mainContent');if(!main)return;
+function add(){
+ var card=main.querySelector('.ai-card');if(!card||card.querySelector('.chat-bar'))return;
+ var h=card.querySelector('.ai-head h3');if(!h)return;
+ var text=h.textContent.replace(/^[^A-Za-z0-9]+/,'').trim(),m=text.match(/^(.*?)(?: AI)?\s*(?:\((.*)\))?$/);
+ var bar=document.createElement('header');bar.className='chat-bar';
+ bar.innerHTML='<img src="/media/logo.jpg" alt="VAMBLS"><div><strong></strong><span></span></div>';
+ bar.querySelector('strong').textContent=m[1];
+ bar.querySelector('span').textContent=(m[2]?m[2]+' · ':'')+'VAMBLS AI assistant';
+ card.insertBefore(bar,card.firstChild);
+}
+new MutationObserver(add).observe(main,{childList:true,subtree:true});add();
+})();
+</script>
+<style id="vline-move">@media(prefers-reduced-motion:no-preference){html body .vs .vline i{animation:vrun 4s ease-in-out infinite alternate!important}}</style>
 </body>
 </html>
