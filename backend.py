@@ -5404,8 +5404,8 @@ APP_NAME, APP_BG = "VAMBLS", "#111314"
 
 @app.get("/manifest.webmanifest")
 def app_manifest():
-    icons = [{"src": f"/app-icon/{s}.png", "sizes": f"{s}x{s}", "type": "image/png", "purpose": "any"} for s in (192, 512)]
-    icons.append({"src": "/app-icon/512.png?maskable=1", "sizes": "512x512", "type": "image/png", "purpose": "maskable"})
+    icons = [{"src": f"/app-icon/{s}.png?v=2", "sizes": f"{s}x{s}", "type": "image/png", "purpose": "any"} for s in (192, 512)]
+    icons.append({"src": "/app-icon/512.png?maskable=1&v=2", "sizes": "512x512", "type": "image/png", "purpose": "maskable"})
     data = {"id": "/", "name": "VAMBLS Service Support", "short_name": APP_NAME, "start_url": "/", "scope": "/",
             "display": "standalone", "background_color": APP_BG, "theme_color": APP_BG,
             "description": "Report a problem and follow the repair until it is fixed.", "icons": icons}
@@ -5414,14 +5414,14 @@ def app_manifest():
 
 @app.get("/app-icon/{size}.png")
 def app_icon(size: int, maskable: int = 0):
-    """Icons are made from media/logo.jpg; a plain V is drawn if that file is missing."""
+    """Icons are made from logo.jpg; a plain V is drawn if that file is missing."""
     if size not in (180, 192, 512):
         raise HTTPException(404, "Not found")
     from PIL import Image, ImageDraw
     icon = Image.new("RGB", (size, size), APP_BG)
     inner = int(size * (0.72 if maskable else 1))  # maskable icons need a safe margin
     try:
-        logo = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "media", "logo.jpg")).convert("RGB")
+        logo = Image.open("logo.jpg").convert("RGB")
         side = min(logo.size)
         x, y = (logo.width - side) // 2, (logo.height - side) // 2
         logo = logo.crop((x, y, x + side, y + side)).resize((inner, inner))
