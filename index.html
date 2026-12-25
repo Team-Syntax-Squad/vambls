@@ -6142,7 +6142,13 @@ update();
 })();
 </script>
 <style id="pwa">
-#installApp{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:80;min-height:46px;padding:0 18px;border-radius:14px;border:1px solid #2dd4bf66;background:#0f766e;color:#fff;font:600 14px inherit;box-shadow:0 8px 20px #0007}
+#installApp{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:80;display:flex;align-items:center;border-radius:99px;border:1px solid #2dd4bf66;background:#0f766e;color:#fff;box-shadow:0 8px 20px #0007}
+#installApp .ia-main{display:flex;align-items:center;justify-content:center;min-width:46px;height:46px;padding:0;margin:0;border:0;border-radius:99px;background:none;color:inherit;font:600 14px/1.2 inherit;font-family:inherit;cursor:pointer}
+#installApp .ia-text{display:none;padding-right:16px}
+#installApp.open .ia-main{padding-left:14px}
+#installApp.open .ia-text{display:block;margin-left:8px}
+#installApp .ia-close{position:absolute;top:-10px;right:-6px;width:24px;height:24px;min-width:0;min-height:0;padding:0;border-radius:50%;border:1px solid #fff5;background:#111827;color:#fff;font:16px/1 sans-serif;cursor:pointer}
+#installApp .ia-close::after{content:"";position:absolute;inset:-8px}
 body.has-tray #installApp{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 body.kb #installApp,body.has-tray:has(.ai-card) #installApp{display:none}
 </style>
@@ -6150,14 +6156,20 @@ body.kb #installApp,body.has-tray:has(.ai-card) #installApp{display:none}
 (function(){
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(function(){});
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return;
-var prompt=null,btn=document.createElement('button');btn.id='installApp';btn.type='button';btn.textContent='Install app';
-var ios=/iPhone|iPad/.test(navigator.userAgent);
-if(ios)document.body.appendChild(btn);
-addEventListener('beforeinstallprompt',function(e){e.preventDefault();prompt=e;document.body.appendChild(btn)});
-addEventListener('appinstalled',function(){btn.remove()});
-btn.onclick=async function(){
- if(prompt){prompt.prompt();await prompt.userChoice;prompt=null;btn.remove()}
- else{btn.textContent='Tap Share, then Add to Home Screen';setTimeout(function(){btn.remove()},6000)}
+var prompt=null,closed=false,timer,box=document.createElement('div');box.id='installApp';
+try{closed=sessionStorage.getItem('installClosed')==='1'}catch(e){}
+box.innerHTML='<button type="button" class="ia-main" aria-label="Install app" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span class="ia-text">Install app</span></button><button type="button" class="ia-close" aria-label="Close">&times;</button>';
+var main=box.querySelector('.ia-main'),text=box.querySelector('.ia-text');
+function expand(on){box.classList.toggle('open',on);main.setAttribute('aria-expanded',on);clearTimeout(timer);if(on)timer=setTimeout(function(){expand(false)},6000)}
+function show(){if(!closed)document.body.appendChild(box)}
+if(/iPhone|iPad/.test(navigator.userAgent))show();
+addEventListener('beforeinstallprompt',function(e){e.preventDefault();prompt=e;show()});
+addEventListener('appinstalled',function(){box.remove()});
+box.querySelector('.ia-close').onclick=function(){closed=true;box.remove();try{sessionStorage.setItem('installClosed','1')}catch(e){}};
+main.onclick=async function(){
+ if(!box.classList.contains('open')){expand(true);return}
+ if(prompt){var p=prompt;prompt=null;box.remove();p.prompt();await p.userChoice}
+ else{text.textContent='Tap Share, then Add to Home Screen';expand(true)}
 };
 })();
 </script>
