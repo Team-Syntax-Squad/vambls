@@ -5399,13 +5399,13 @@ def admin_export(kind: str, fmt: str, request: Request, user: dict = Depends(req
 
 
 # ===== Installable app (Android and desktop) =====
-APP_NAME, APP_BG = "VAMBLS", "#111314"
+APP_NAME, APP_BG = "VAMBLS", "#06031a"
 
 
 @app.get("/manifest.webmanifest")
 def app_manifest():
-    icons = [{"src": f"/app-icon/{s}.png?v=2", "sizes": f"{s}x{s}", "type": "image/png", "purpose": "any"} for s in (192, 512)]
-    icons.append({"src": "/app-icon/512.png?maskable=1&v=2", "sizes": "512x512", "type": "image/png", "purpose": "maskable"})
+    icons = [{"src": f"/app-icon/{s}.png?v=6", "sizes": f"{s}x{s}", "type": "image/png", "purpose": "any"} for s in (192, 512)]
+    icons.append({"src": "/app-icon/512.png?maskable=1&v=6", "sizes": "512x512", "type": "image/png", "purpose": "maskable"})
     data = {"id": "/", "name": "VAMBLS Service Support", "short_name": APP_NAME, "start_url": "/", "scope": "/",
             "display": "standalone", "background_color": APP_BG, "theme_color": APP_BG,
             "description": "Report a problem and follow the repair until it is fixed.", "icons": icons}
@@ -5417,18 +5417,43 @@ def app_icon(size: int, maskable: int = 0):
     """Icons are made from logo.jpg; a plain V is drawn if that file is missing."""
     if size not in (180, 192, 512):
         raise HTTPException(404, "Not found")
-    from PIL import Image, ImageDraw
-    icon = Image.new("RGB", (size, size), APP_BG)
-    inner = int(size * (0.72 if maskable else 1))  # maskable icons need a safe margin
+    from PIL import Image, ImageDraw, ImageFilter
+    full = bool(maskable) or size == 180  # Android and iPhone cut their own shape from a full square
     try:
         logo = Image.open("logo.jpg").convert("RGB")
+        # logo.jpg is a dark tile on a light border: keep only the tile.
+        if sum(logo.getpixel((2, 2))) > 240:
+            box = logo.convert("L").point(lambda v: 255 if v < 60 else 0).getbbox()
+            if box and (box[2] - box[0]) > logo.width * 0.5:
+                trim = int((box[2] - box[0]) * 0.015)  # drops the soft grey edge
+                logo = logo.crop((box[0] + trim, box[1] + trim, box[2] - trim, box[3] - trim))
         side = min(logo.size)
         x, y = (logo.width - side) // 2, (logo.height - side) // 2
-        logo = logo.crop((x, y, x + side, y + side)).resize((inner, inner))
-        icon.paste(logo, ((size - inner) // 2, (size - inner) // 2))
+        logo = logo.crop((x, y, x + side, y + side)).resize((size, size), Image.LANCZOS)
+        fill = logo.getpixel((size // 2, int(size * 0.95)))
     except OSError:
+        fill = (17, 19, 20)
+        logo = Image.new("RGB", (size, size), fill)
         pts = [(0.24, 0.26), (0.40, 0.26), (0.50, 0.55), (0.60, 0.26), (0.76, 0.26), (0.57, 0.74), (0.43, 0.74)]
-        ImageDraw.Draw(icon).polygon([(px * size, py * size) for px, py in pts], fill="#c4b5fd")
+        ImageDraw.Draw(logo).polygon([(px * size, py * size) for px, py in pts], fill="#c4b5fd")
+    shape = Image.new("L", (size * 4, size * 4), 0)  # drawn large, then shrunk, for smooth corners
+    ImageDraw.Draw(shape).rounded_rectangle((0, 0, size * 4 - 1, size * 4 - 1), radius=int(size * 4 * 0.23), fill=255)
+    shape = shape.resize((size, size), Image.LANCZOS)
+    tile = Image.new("RGB", (size, size), fill)
+    tile.paste(logo, (0, 0), shape)  # old border corners become the tile's own dark colour
+    if maskable:
+        inner = int(size * 0.86)
+        icon = Image.new("RGB", (size, size), fill)
+        edge = max(2, size // 64)  # soft edge, so no square outline shows around the artwork
+        fade = Image.new("L", (inner, inner), 0)
+        ImageDraw.Draw(fade).rectangle((edge, edge, inner - edge - 1, inner - edge - 1), fill=255)
+        fade = fade.filter(ImageFilter.GaussianBlur(edge))
+        icon.paste(logo.resize((inner, inner), Image.LANCZOS), ((size - inner) // 2,) * 2, fade)
+    elif full:
+        icon = tile
+    else:
+        icon = tile.convert("RGBA")
+        icon.putalpha(shape)
     out = io.BytesIO()
     icon.save(out, "PNG")
     return Response(out.getvalue(), media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
