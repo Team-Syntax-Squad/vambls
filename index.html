@@ -744,7 +744,7 @@ body.svc-lock{overflow:hidden}
 @media(max-width:900px) and (max-height:700px){.ai-card .svc-widget{display:none}}
 /* keyboard open: hide everything except the conversation and the message box */
 @media(max-width:900px){
-  html.kb-open #dashPage .topbar,
+  html.kb-open #dashPage:has(.ai-card) .topbar,
   html.kb-open .ai-card .ai-head,
   html.kb-open .ai-card .svc-widget,
   html.kb-open .ai-card .ai-quick,
@@ -2009,6 +2009,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     draft.specs = draft.specs || {};
     const labels = o.labels || {};
     host.classList.add('pf');
+    delete pfs[host.id];
     host.innerHTML = '<div class="pf-load">Loading the product list…</div>';
     const cat = await getCatalog(o.company);
     if (!host.isConnected) return null;
@@ -2791,6 +2792,10 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     } catch (e) {
       return new Response(JSON.stringify({ detail: 'Network error. Check your connection and try again.' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
     }
+    // A reply for a session that has since ended or been replaced must not touch the current one.
+    if (tok && tok !== sessionStorage.getItem('VAMBLS_token')) {
+      return new Response(JSON.stringify({ detail: 'Your session changed. Please try again.' }), { status: 409, headers: { 'Content-Type': 'application/json' } });
+    }
     if (state.user && !sessionEnding) {
       if (res.status === 401) {
         endSession('Your session has ended. Please log in again.');
@@ -3229,6 +3234,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     if (liveSyncTimer) { clearInterval(liveSyncTimer); liveSyncTimer = null; }
     customerRenderSeq++; techRenderSeq++;   // late replies from the old session are ignored
     if (state.statusChart) { try { state.statusChart.destroy(); } catch (e) { /* ignore */ } }
+    ['svcOverlay', 'memOverlay', 'fbOverlay', 'clrOverlay', 'sheet'].forEach(id => document.getElementById(id)?.remove());
     state = freshState();
     uploadedAvatar = '';
     regOtpState = null; resetOtpState = null;
@@ -3438,12 +3444,14 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
 
   async function refreshDash() {
     state.dashError = '';
+    const epoch = state.chatEpoch || 0;
     const r = await api(`/api/dashboard?company_id=${encodeURIComponent(state.companyId)}`);
     if (!state.user) return false;   // logged out while the request was running
     if (!r.ok) {
       state.dashError = `Could not load dashboard (${r.status}): ${r.error}`;
       return false;
     }
+    if (epoch !== (state.chatEpoch || 0)) r.data.chat_history = [];
     state.dash = r.data;
     if (!state.chatHistory.length && Array.isArray(state.dash.chat_history) && state.dash.chat_history.length) {
       state.chatHistory = state.dash.chat_history;
@@ -3729,7 +3737,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
         </div>
         <div class="dev-bar"><input id="devQ" type="search" placeholder="Search ${esc(cfg.assetTab)}..." oninput="filterDevices(this.value)" aria-label="Search registered items" /></div>
         <div class="dev-grid" id="devGrid">${d.assets.map(a => {
-          const reqs = d.requests.filter(r => (r.asset_name || '').includes(a.identifier));
+          const reqs = d.requests.filter(r => Number(r.asset_id) === Number(a.id));
           const open = reqs.filter(r => r.pipeline_stage !== 'Delivered');
           return `<article class="dev-card" data-q="${esc((a.brand + ' ' + a.model + ' ' + a.identifier + ' ' + (a.variant || '')).toLowerCase())}">
             <div class="dev-ico" aria-hidden="true">${cfg.icon}</div>
@@ -4335,7 +4343,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
         if (go) { go.disabled = false; go.textContent = 'Clear chat'; }
         return;
       }
-      state.chatHistory = [];
+      state.chatHistory = []; state.chatEpoch = (state.chatEpoch || 0) + 1;
       if (state.dash) state.dash.chat_history = [];
       renderChatMessages();
       document.getElementById('aiInput')?.focus();
@@ -4690,7 +4698,8 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     if (!currentAssetLabel()) { state.confirmError = 'Please choose a product first.'; renderComposeModal(); return; }
     isConfirming = true;
     state.confirmError = '';
-    if (!state.pendingKey) state.pendingKey = newKey();
+    const sig = JSON.stringify([state.companyId, state.category, state.selectedAssetId, state.pendingExtracted, document.getElementById('intakeMode')?.value, document.getElementById('serviceSlot')?.value]);
+    if (!state.pendingKey || state.pendingSig !== sig) { state.pendingKey = newKey(); state.pendingSig = sig; }
     const items = [...state.pendingExtracted];
     const key = state.pendingKey;
     renderComposeModal();
@@ -5511,7 +5520,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
 
   // D24: Enter submits the visible login step; dates of birth cannot be in the future.
   document.getElementById('authPage').addEventListener('keydown', e => {
-    const act = { loginIdent: submitLogin, regOtpCode: verifyAndRegister, resetCode: confirmResetPw, resetNewPw: confirmResetPw }[e.target.id];
+    const act = { loginIdent: submitLogin, regOtpCode: verifyAndRegister, resetCode: verifyResetOtp, resetNewPw: confirmResetPw }[e.target.id];
     if (e.key === 'Enter' && act) { e.preventDefault(); act(); }
   });
   document.addEventListener('focusin', e => {
@@ -5952,7 +5961,7 @@ function paint(){
  }
  if(main)main.querySelectorAll('table').forEach(function(t){
   var h=[].map.call(t.querySelectorAll('thead th, tr:first-child th'),function(x){return x.textContent.trim()});
-  if(!h.length)return;t.classList.add('cards');
+  if(!h.length)return;if(!t.classList.contains('cards'))t.classList.add('cards');
   t.querySelectorAll('tr').forEach(function(r){[].forEach.call(r.children,function(d,n){if(d.tagName==='TD'&&d.colSpan===1&&h[n])d.setAttribute('data-label',h[n])})});
  });
 }
