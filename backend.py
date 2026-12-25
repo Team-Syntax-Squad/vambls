@@ -5396,3 +5396,55 @@ def admin_export(kind: str, fmt: str, request: Request, user: dict = Depends(req
     log_security_event("DATA_EXPORT", user["username"], user["role"], ip, ua, f"{kind}.{fmt}, {len(rows)} rows")
     name = f"vambls-{kind}-{datetime.now():%Y%m%d-%H%M}.{fmt}"
     return Response(body, media_type=media, headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+# ===== Installable app (Android and desktop) =====
+APP_NAME, APP_BG = "VAMBLS", "#111314"
+
+
+@app.get("/manifest.webmanifest")
+def app_manifest():
+    icons = [{"src": f"/app-icon/{s}.png", "sizes": f"{s}x{s}", "type": "image/png", "purpose": "any"} for s in (192, 512)]
+    icons.append({"src": "/app-icon/512.png?maskable=1", "sizes": "512x512", "type": "image/png", "purpose": "maskable"})
+    data = {"id": "/", "name": "VAMBLS Service Support", "short_name": APP_NAME, "start_url": "/", "scope": "/",
+            "display": "standalone", "background_color": APP_BG, "theme_color": APP_BG,
+            "description": "Report a problem and follow the repair until it is fixed.", "icons": icons}
+    return Response(json.dumps(data), media_type="application/manifest+json")
+
+
+@app.get("/app-icon/{size}.png")
+def app_icon(size: int, maskable: int = 0):
+    """Icons are made from media/logo.jpg; a plain V is drawn if that file is missing."""
+    if size not in (180, 192, 512):
+        raise HTTPException(404, "Not found")
+    from PIL import Image, ImageDraw
+    icon = Image.new("RGB", (size, size), APP_BG)
+    inner = int(size * (0.72 if maskable else 1))  # maskable icons need a safe margin
+    try:
+        logo = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "media", "logo.jpg")).convert("RGB")
+        side = min(logo.size)
+        x, y = (logo.width - side) // 2, (logo.height - side) // 2
+        logo = logo.crop((x, y, x + side, y + side)).resize((inner, inner))
+        icon.paste(logo, ((size - inner) // 2, (size - inner) // 2))
+    except OSError:
+        pts = [(0.24, 0.26), (0.40, 0.26), (0.50, 0.55), (0.60, 0.26), (0.76, 0.26), (0.57, 0.74), (0.43, 0.74)]
+        ImageDraw.Draw(icon).polygon([(px * size, py * size) for px, py in pts], fill="#c4b5fd")
+    out = io.BytesIO()
+    icon.save(out, "PNG")
+    return Response(out.getvalue(), media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+
+
+# The worker caches nothing from the app, so no account data is stored and updates appear at once.
+SERVICE_WORKER = """
+const OFFLINE = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>VAMBLS</title><body style="background:#111314;color:#eee;font:16px sans-serif;text-align:center;padding:30vh 24px"><h1>You are offline</h1><p>Check your connection, then reload.</p>';
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', e => {
+  if (e.request.mode === 'navigate') e.respondWith(fetch(e.request).catch(() => new Response(OFFLINE, {headers: {'Content-Type': 'text/html'}})));
+});
+"""
+
+
+@app.get("/sw.js")
+def service_worker():
+    return Response(SERVICE_WORKER, media_type="application/javascript", headers={"Cache-Control": "no-cache"})
