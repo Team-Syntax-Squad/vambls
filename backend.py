@@ -1,3 +1,5 @@
+import csv
+import io
 import base64
 import gzip
 import hashlib
@@ -29,14 +31,15 @@ from groq import Groq
 from hindsight_client import Hindsight
 from db import PgConnection
 
+# A25: real environment variables win; inline comments are handled by python-dotenv.
+load_dotenv(".env", override=False, interpolate=False)
+
 # On Render, set DB_PATH to a file on the persistent disk (for example /var/data/VAMBLS.db) so data survives redeploys.
 DB_PATH = os.getenv("DB_PATH", "").strip() or "VAMBLS.db"
 _db_dir = os.path.dirname(os.path.abspath(DB_PATH))
 os.makedirs(_db_dir, exist_ok=True)
 
 
-# A25: real environment variables win; inline comments are handled by python-dotenv.
-load_dotenv(".env", override=False, interpolate=False)
 
 # Permanent storage. On Render set DATABASE_URL (PostgreSQL); without it data lives in a local file that Render erases.
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
@@ -120,7 +123,12 @@ def verify_password(password: str, stored: str) -> bool:
 
 def client_meta(request: Request) -> tuple[str, str]:
     ip = request.client.host if request.client else "unknown"
-    if ip in TRUSTED_PROXIES:
+    # Render serves through Cloudflare, which sets this header itself. X-Forwarded-For's first entry can be faked by the caller.
+    header = os.getenv("CLIENT_IP_HEADER", "").strip() or ("cf-connecting-ip" if os.getenv("RENDER") else "")
+    real = request.headers.get(header, "").strip() if header else ""
+    if real:
+        ip = real[:64]
+    elif ip in TRUSTED_PROXIES:
         hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
         ip = next((h for h in reversed(hops) if h not in TRUSTED_PROXIES), ip)[:64]
     ua = (request.headers.get("user-agent") or "Unknown")[:180]
@@ -1035,7 +1043,7 @@ async def platform_middleware(request: Request, call_next):
         response.headers["Strict-Transport-Security"] = "max-age=31536000"
     if path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
-        if not path.startswith(("/api/admin/overview", "/api/sync", "/api/health")):
+        if not path.startswith(("/api/admin/overview", "/api/admin/monitor", "/api/sync", "/api/health")):
             ip, ua = client_meta(request)
             traffic_writer.submit(write_traffic, (request.method, path, response.status_code, ip, ua, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
     return response
@@ -1711,6 +1719,15 @@ def init_identity():
 init_identity()
 
 
+def new_bank() -> str:
+    """A random AI memory bank name, so a reset database can never reuse another person's memories."""
+    return f"VAMBLS-cust-{uuid.uuid4().hex}"
+
+
+def email_used_by_other_person(conn, email: str, identity: str) -> bool:
+    return bool(conn.execute("SELECT 1 FROM users WHERE role='customer' AND LOWER(email)=? AND identity<>?", (email.lower(), identity or "")).fetchone())
+
+
 def email_has_customer_account(conn, email: str) -> bool:
     """True when this email already belongs to a customer in ANY service portal (that is the same person's single login)."""
     return bool(conn.execute("SELECT 1 FROM users WHERE role='customer' AND company_id<>'' AND LOWER(email)=?", ((email or "").lower(),)).fetchone())
@@ -1770,10 +1787,10 @@ def link_portal_account(conn, ident_norm: str, password: str, company_id: str):
             conn.execute("UPDATE users SET identity=? WHERE id=?", (identity, src["id"]))
         conn.execute(
             """INSERT INTO users (username, name, email, phone, dob, country, place, avatar, password_hash, role, first_login, service_access,
-                                  created_at, email_verified, phone_verified, company_id, identity)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'customer', '', ?, ?, 1, ?, ?, ?)""",
+                                  created_at, email_verified, phone_verified, company_id, identity, hs_bank)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'customer', '', ?, ?, 1, ?, ?, ?, ?)""",
             (username, src["name"], src["email"], phone, src["dob"] or "", src["country"] or "", src["place"] or "", src["avatar"] or "",
-             src["password_hash"], name, now, 1 if (phone and src["phone_verified"]) else 0, company_id, identity),
+             src["password_hash"], name, now, 1 if (phone and src["phone_verified"]) else 0, company_id, identity, new_bank()),
         )
         conn.commit()
     except sqlite3.IntegrityError:
@@ -2488,11 +2505,12 @@ def verify_otp(req: OtpVerifyReq, request: Request, authorization: str = Header(
             conn.execute("DELETE FROM otp_codes WHERE id=?", (rec["id"],))
             conn.commit()
             raise HTTPException(400, generic if purpose == "reset" else "OTP expired.")
-        if rec["attempts"] >= OTP_MAX_ATTEMPTS:
+        # Count the attempt first, in one statement, so parallel guesses cannot exceed the limit.
+        cur = conn.execute("UPDATE otp_codes SET attempts=attempts+1 WHERE id=? AND attempts<?", (rec["id"], OTP_MAX_ATTEMPTS))
+        conn.commit()
+        if cur.rowcount != 1:
             raise HTTPException(400, "Too many wrong attempts. Request a new OTP.")
         if not hmac.compare_digest(rec["code_hash"], _hash_otp(purpose, ident, code)):
-            conn.execute("UPDATE otp_codes SET attempts=attempts+1 WHERE id=?", (rec["id"],))
-            conn.commit()
             raise HTTPException(400, "Incorrect OTP.")
         # A2: hand out a random single-use token, tied to this contact and purpose, that expires.
         token = secrets.token_urlsafe(32)
@@ -2559,7 +2577,6 @@ def register(req: RegisterReq, request: Request):
     if otp_ident != email:
         raise HTTPException(400, "Verify the email address you are registering.")
     verified_email = email
-    verified_phone = None
 
     reg_company = company_for_auth(req.company_id, req.service_access)
     now = _now_str()
@@ -2575,10 +2592,10 @@ def register(req: RegisterReq, request: Request):
             raise HTTPException(403, "Verify your OTP first.")
         try:
             conn.execute(
-                """INSERT INTO users (username, name, email, phone, dob, country, place, avatar, password_hash, role, first_login, service_access, created_at, email_verified, phone_verified, company_id, identity)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, '', ?, 'customer', '', ?, ?, ?, ?, ?, ?)""",
-                (username, req.name.strip(), verified_email, verified_phone, clean_dob(req.dob), req.country.strip()[:60], req.place.strip()[:120],
-                 hash_password(req.password), service_access, now, 1 if verified_email else 0, 1 if verified_phone else 0, reg_company, uuid.uuid4().hex),
+                """INSERT INTO users (username, name, email, phone, dob, country, place, avatar, password_hash, role, first_login, service_access, created_at, email_verified, phone_verified, company_id, identity, hs_bank)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, '', ?, 'customer', '', ?, ?, ?, ?, ?, ?, ?)""",
+                (username, req.name.strip(), verified_email, phone, clean_dob(req.dob), req.country.strip()[:60], req.place.strip()[:120],
+                 hash_password(req.password), service_access, now, 1 if verified_email else 0, 0, reg_company, uuid.uuid4().hex, new_bank()),
             )
             conn.commit()
         except sqlite3.IntegrityError:
@@ -2588,9 +2605,6 @@ def register(req: RegisterReq, request: Request):
         conn.close()
     log_security_event("USER_REGISTERED", username, "customer", ip, ua, f"Registered for {service_access or 'VAMBLS'}")
     msg = "Registration complete! Please log in."
-    other = phone if verified_email else email
-    if other:
-        msg += " Add and verify your other contact later in Profile."
     return {"ok": True, "message": msg}
 
 
@@ -2770,6 +2784,9 @@ def update_profile(req: ProfileUpdateReq, request: Request, user: dict = Depends
                 conn.rollback()
                 raise HTTPException(403, "Verify the new email with an OTP first.")
             email_verified = 1
+        if email_changed and email_used_by_other_person(conn, email, cur["identity"]):
+            conn.rollback()
+            raise HTTPException(409, "Username, Email, or Phone already in use.")
         if phone and phone_changed:
             # Phone is a contact field, not an OTP channel. Current-password verification above protects changes.
             phone_verified = 0
@@ -2782,6 +2799,8 @@ def update_profile(req: ProfileUpdateReq, request: Request, user: dict = Depends
             fields.append(new_hash)
         try:
             conn.execute(sql + " WHERE id=?", fields + [uid])
+            if email_changed and cur["identity"]:   # one login: the old address must stop working everywhere
+                conn.execute("UPDATE users SET email=?, email_verified=1 WHERE identity=? AND role='customer'", (email, cur["identity"]))
             if username != cur["username"]:
                 conn.execute("UPDATE sessions SET username=? WHERE user_id=?", (username, uid))
             revoked = revoke_user_sessions(conn, uid, user.get("_jti", "")) if password_changed else 0  # A4
@@ -3603,6 +3622,8 @@ def confirm_request(req: ConfirmReq, user: dict = Depends(require_role("customer
                 out["duplicate"] = True
                 return out
 
+        if not ai_quota_ok(conn, uid, "new_request", 3, 10)[0]:
+            raise too_many("Too many service requests. Please try again later.", 60)
         req_id = new_id(conn, "service_requests", "SV")
         conn.execute(
             "INSERT INTO service_requests (id, customer_id, company_id, category, asset_name, asset_id, stage, pipeline_stage, intake_mode, service_slot, intake_status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 1, 'Received', ?, ?, ?, ?, ?)",
@@ -3685,6 +3706,7 @@ def customer_verify(req: VerifyReq, user: dict = Depends(require_role("customer"
 class PartsDecisionReq(BaseModel):
     complaint_id: str
     approve: bool
+    expected_cost: Optional[int] = None   # the price the customer was looking at
 
 
 @app.post("/api/customer/parts-decision")
@@ -3700,10 +3722,12 @@ def customer_parts_decision(req: PartsDecisionReq, user: dict = Depends(require_
         if comp["status"] != "Needs Parts":
             raise HTTPException(409, "No parts decision is waiting on this issue.")
         before = comp["parts_approval"] or ""
+        if req.approve and req.expected_cost != comp["parts_cost"]:
+            raise HTTPException(409, "The price changed. Refresh, check the new price and approve again.")
         if before == new_state:
             raise HTTPException(409, f"The parts are already {new_state.lower()}.")
-        cur = conn.execute("UPDATE complaints SET parts_approval=?, updated_at=? WHERE id=? AND status='Needs Parts' AND parts_approval=?",
-                           (new_state, now, req.complaint_id, before))
+        cur = conn.execute("UPDATE complaints SET parts_approval=?, updated_at=? WHERE id=? AND status='Needs Parts' AND parts_approval=? AND COALESCE(parts_cost,-1)=?",
+                           (new_state, now, req.complaint_id, before, -1 if comp["parts_cost"] is None else comp["parts_cost"]))
         if cur.rowcount != 1:
             conn.rollback()
             raise HTTPException(409, "This issue was just updated. Please refresh.")
@@ -3979,6 +4003,8 @@ def tech_update(req: TechUpdateReq, user: dict = Depends(require_role("technicia
                     final_amount = parts_cost if parts_cost is not None else est
                 if final_amount is None:
                     raise HTTPException(400, "Enter the final charge for this repair.")
+                if approval != "Approved" and est is not None and final_amount > est:
+                    raise HTTPException(400, f"The charge is above the {inr(est)} estimate. Use Needs Parts so the customer can approve it.")
                 if approval == "Approved" and parts_cost is not None and final_amount > parts_cost:
                     raise HTTPException(400, f"The final charge cannot be more than the {inr(parts_cost)} the customer approved. To charge more, revise the parts list so the customer can approve the new price.")
             else:
@@ -4863,9 +4889,9 @@ def admin_create_user(req: AdminCreateUserReq, request: Request, user: dict = De
             conn.close()
             raise HTTPException(409, "This email already has a customer login. It works for every service; the customer only needs to sign in to this service once.")
         conn.execute(
-            """INSERT INTO users (username, name, email, phone, place, password_hash, role, service_access, created_at, email_verified, phone_verified, company_id, identity)
-               VALUES (?, ?, ?, ?, ?, ?, 'customer', ?, ?, ?, ?, ?, ?)""",
-            (username, req.name.strip(), email, phone, req.place.strip(), hash_password(req.password), get_company(conn, new_company)["name"], now, int(bool(email)), int(bool(phone)), new_company, uuid.uuid4().hex),
+            """INSERT INTO users (username, name, email, phone, place, password_hash, role, service_access, created_at, email_verified, phone_verified, company_id, identity, hs_bank)
+               VALUES (?, ?, ?, ?, ?, ?, 'customer', ?, ?, ?, ?, ?, ?, ?)""",
+            (username, req.name.strip(), email, phone, req.place.strip(), hash_password(req.password), get_company(conn, new_company)["name"], now, int(bool(email)), int(bool(phone)), new_company, uuid.uuid4().hex, new_bank()),
         )
         conn.commit()
     except sqlite3.IntegrityError:
@@ -4903,6 +4929,9 @@ def admin_update_user(target_id: int, req: AdminUpdateUserReq, request: Request,
                                 data.get("email") if data.get("email") != target["email"] else None,
                                 data.get("phone") if data.get("phone") != target["phone"] else None):
             raise HTTPException(400, "Email or Phone already in use.")
+        new_email = data.get("email") if data.get("email") != target["email"] else None
+        if new_email and email_used_by_other_person(conn, new_email, target["identity"]):
+            raise HTTPException(409, "Email or Phone already in use.")
         if req.new_password:
             if not 8 <= len(req.new_password) <= MAX_PASSWORD_LEN:
                 raise HTTPException(400, f"Password must be 8-{MAX_PASSWORD_LEN} characters.")
@@ -4910,6 +4939,8 @@ def admin_update_user(target_id: int, req: AdminUpdateUserReq, request: Request,
         if data:
             # Column names come from the fixed list above, never from the request.
             conn.execute(f"UPDATE users SET {', '.join(k + '=?' for k in data)} WHERE id=?", (*data.values(), target_id))
+        if new_email and target["identity"]:
+            conn.execute("UPDATE users SET email=?, email_verified=1 WHERE identity=? AND role='customer'", (new_email, target["identity"]))
         if req.new_password:
             revoke_user_sessions(conn, target_id)
             sync_identity_password(conn, target["identity"], target_id, data["password_hash"])   # same login in the other services
@@ -4937,6 +4968,8 @@ def admin_delete_user(target_id: int, request: Request, user: dict = Depends(req
         conn.execute("DELETE FROM status_history WHERE request_id IN (SELECT id FROM service_requests WHERE customer_id=?)", (target_id,))
         conn.execute("DELETE FROM complaints WHERE customer_id=? OR request_id IN (SELECT id FROM service_requests WHERE customer_id=?)", (target_id, target_id))
         conn.execute("DELETE FROM service_requests WHERE customer_id=?", (target_id,))
+        conn.execute("DELETE FROM ai_events WHERE customer_id=?", (target_id,))
+        conn.execute("DELETE FROM update_requests WHERE customer_id=?", (target_id,))
         conn.execute("DELETE FROM assets WHERE customer_id=?", (target_id,))
         conn.execute("DELETE FROM chat_messages WHERE customer_id=?", (target_id,))
         conn.execute("DELETE FROM chat_clears WHERE customer_id=?", (target_id,))
@@ -5193,142 +5226,54 @@ def admin_analytics(days: int = 30, refresh: int = 0, user: dict = Depends(requi
             conn.commit()
     finally:
         conn.close()
+    return {**stats, **cached}
+
+
+# ---------- One-time cleanup at startup ----------
+def remove_demo_accounts():
+    """Demo mode was removed. Deletes only the accounts it seeded (exact username AND its @example.com address)."""
     conn = get_db()
     try:
-        demo_on = conn.execute("SELECT COUNT(*) FROM users WHERE username LIKE 'demo\\_%' ESCAPE '\\'").fetchone()[0] > 0
-    finally:
-        conn.close()
-    return {**stats, **cached, "demo_on": demo_on}
-
-
-# ---------- Demo data (admin AI Analysis page: Demo ON/OFF button) ----------
-DEMO_PEOPLE = [
-    ("demo_ravi", "Ravi Kumar", "comp-ev", "Ather 450X (TS09EV1234)", [(26, "Battery drains fast", "Cell balancing and BMS reset", "Resolved", 5), (14, "Brake pads squealing", "Front pads replaced", "Resolved", 4), (3, "Battery drains fast again", "", "In Progress", None)]),
-    ("demo_sneha", "Sneha Reddy", "comp-lap", "HP Pavilion 15 (5CD1234XYZ)", [(24, "Laptop overheating and fan noise", "Thermal paste reapplied, fan cleaned", "Resolved", 5), (9, "Laptop overheating and fan noise", "Fan replaced", "Resolved", 4), (2, "Screen flickering", "", "Pending", None)]),
-    ("demo_arjun", "Arjun Mehta", "comp-net", "FiberNet ONT (FN-778812)", [(20, "Internet keeps disconnecting", "Fibre connector cleaned and re-seated", "Resolved", 4), (6, "Slow speed in evenings", "Router channel changed", "Resolved", 3)]),
-    ("demo_fatima", "Fatima Khan", "comp-lap", "Dell Inspiron 14 (DL778123)", [(18, "Battery not charging", "Charging IC replaced", "Resolved", 2), (5, "Keyboard keys not working", "", "Pending", None)]),
-    ("demo_kiran", "Kiran Rao", "comp-ev", "Hero Electric Optima (TS10HE5566)", [(11, "Scooter not starting", "Controller fuse replaced", "Resolved", 5)]),
-    ("demo_meena", "Meena Iyer", "comp-net", "Router TP-Link C6 (TP-4411)", [(8, "WiFi drops in bedroom", "Mesh extender suggested", "Resolved", 4), (1, "Internet keeps disconnecting", "", "Pending", None)]),
-]
-DEMO_FIXES = [("Laptop Care", "Laptop overheating and fan noise", "Clean the fan, reapply thermal paste, check the vents"),
-         ("Vehicle Care", "Battery drains fast", "Run a BMS reset and cell balancing before replacing the pack"),
-         ("Network Care", "Internet keeps disconnecting", "Clean and re-seat the fibre connector, then check the optical power levels")]
-DEMO_CAT = {"comp-ev": "Vehicle Care", "comp-lap": "Laptop Care", "comp-net": "Network Care"}
-_DEMO_LIKE = "username LIKE 'demo\\_%' ESCAPE '\\'"
-_demo_retained = False
-
-
-def _demo_status() -> bool:
-    conn = get_db()
-    try:
-        return conn.execute(f"SELECT COUNT(*) FROM users WHERE {_DEMO_LIKE}").fetchone()[0] > 0
-    finally:
-        conn.close()
-
-
-def _demo_wipe(conn) -> list:
-    ids = [r[0] for r in conn.execute(f"SELECT id FROM users WHERE {_DEMO_LIKE}").fetchall()]
-    sub = f"(SELECT id FROM users WHERE {_DEMO_LIKE})"
-    for tbl in ("ai_events", "chat_messages", "feedback", "complaints", "service_requests", "assets"):
-        conn.execute(f"DELETE FROM {tbl} WHERE customer_id IN {sub}")
-    conn.execute(f"DELETE FROM users WHERE {_DEMO_LIKE}")
-    conn.execute("DELETE FROM solution_candidates WHERE reviewed_by='demo' OR content_hash='demo-pending-1'")
-    conn.execute("DELETE FROM ai_insights")
-    return ids
-
-
-def _demo_on() -> int:
-    global _demo_retained
-    import random
-    from datetime import timedelta
-    random.seed(7)
-    now = datetime.now()
-
-    def ts(days_ago, hour=11):
-        return (now - timedelta(days=days_ago)).replace(hour=hour, minute=random.randint(0, 59), second=0, microsecond=0).strftime("%Y-%m-%d %H:%M:%S")
-
-    conn = get_db()
-    retain = []
-    try:
-        _demo_wipe(conn)
-        pw = hash_password("Demo@12345")
-        for n, (user, name, comp, device, history) in enumerate(DEMO_PEOPLE):
-            uid = conn.execute("INSERT INTO users (username, name, email, phone, password_hash, role, created_at, company_id) VALUES (?, ?, ?, ?, ?, 'customer', ?, ?)",
-                               (user, name, f"{user}@example.com", f"98480{10000 + n}", pw, ts(30), comp)).lastrowid
-            label = device.split(" (")[0]
-            conn.execute("INSERT INTO assets (customer_id, company_id, category, brand, model, identifier) VALUES (?, ?, ?, ?, ?, ?)",
-                         (uid, comp, DEMO_CAT[comp], label.split(" ", 1)[0], label.split(" ", 1)[-1], device.split("(")[1].rstrip(")")))
-            chats = 0
-            for i, (d, issue, fix, status, rating) in enumerate(history):
-                rid = f"SV-{uid:03d}{i:03d}ABCD"[:13]
-                conn.execute("INSERT INTO service_requests (id, customer_id, company_id, category, asset_name, stage, pipeline_stage, intake_status, confirmed_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'Received', ?, ?, ?)",
-                             (rid, uid, comp, DEMO_CAT[comp], device, 5 if status == "Resolved" else 2, "Delivered" if status == "Resolved" else "Diagnosed", ts(d), ts(d), ts(max(d - 2, 0))))
-                conn.execute("INSERT INTO complaints (id, request_id, customer_id, title, description, status, diagnosis, work_performed, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                             (f"CMP-{uid:03d}{i:02d}", rid, uid, issue, issue, status, fix, fix, ts(d), ts(max(d - 2, 0))))
-                if rating:
-                    conn.execute("INSERT INTO feedback (customer_id, customer_name, company_id, category, rating, comment, ai_analysis, created_at) VALUES (?, ?, ?, ?, ?, ?, '', ?)",
-                                 (uid, name, comp, DEMO_CAT[comp], rating, "Quick and clear communication." if rating >= 4 else "Took longer than expected, the problem came back.", ts(max(d - 2, 0))))
-                for k in range(random.randint(2, 4) + (2 if i else 0)):
-                    chats += 1
-                    hit = chats > 1 and random.random() < min(0.95, 0.45 + 0.07 * chats)
-                    t = ts(d, 10 + k)
-                    conn.execute("INSERT INTO chat_messages (customer_id, company_id, role, content, created_at) VALUES (?, ?, 'user', ?, ?)", (uid, comp, f"{issue} ({k + 1})", t))
-                    conn.execute("INSERT INTO chat_messages (customer_id, company_id, role, content, created_at) VALUES (?, ?, 'assistant', ?, ?)", (uid, comp, "Thanks, I noted that.", t))
-                    conn.execute("INSERT INTO ai_events (customer_id, company_id, category, memory_on, memories_used, hints_used, message, created_at) VALUES (?, ?, ?, 1, ?, ?, ?, ?)",
-                                 (uid, comp, DEMO_CAT[comp], random.randint(1, 3) if hit else 0, 1 if (hit and k % 2 == 0) else 0, issue, t))
-                retain.append((uid, comp, f"On {ts(d)[:10]} the customer reported '{issue}' on {device}. Outcome: {status}. {('Fix: ' + fix) if fix else ''}"))
-        for cat, issue, fix in DEMO_FIXES:
-            conn.execute("INSERT OR IGNORE INTO solution_candidates (category, issue, fix, content_hash, status, created_at, reviewed_by, reviewed_at) VALUES (?, ?, ?, ?, 'approved', ?, 'demo', ?)",
-                         (cat, issue, fix, hashlib.sha256(f"demo|{issue}".encode()).hexdigest(), ts(10), ts(9)))
-        conn.execute("INSERT OR IGNORE INTO solution_candidates (category, issue, fix, content_hash, status, created_at) VALUES ('Laptop Care', 'Battery not charging', 'Test the charger and DC jack before replacing the charging IC', 'demo-pending-1', 'pending', ?)", (ts(1),))
+        ids = []
+        for name in ('demo_ravi', 'demo_sneha', 'demo_arjun', 'demo_fatima', 'demo_kiran', 'demo_meena'):
+            ids += [r["id"] for r in conn.execute("SELECT id FROM users WHERE username=? AND email=? AND role='customer'", (name, f"{name}@example.com")).fetchall()]
+        for uid in ids:
+            conn.execute("DELETE FROM status_history WHERE request_id IN (SELECT id FROM service_requests WHERE customer_id=?)", (uid,))
+            for table in ("ai_events", "chat_messages", "chat_clears", "feedback", "complaints", "update_requests", "service_requests", "assets"):
+                conn.execute(f"DELETE FROM {table} WHERE customer_id=?", (uid,))
+            for table in ("notifications", "sessions", "users"):
+                conn.execute(f"DELETE FROM {table} WHERE {'id' if table == 'users' else 'user_id'}=?", (uid,))
+        conn.execute("DELETE FROM solution_candidates WHERE reviewed_by='demo' OR content_hash='demo-pending-1'")
+        if ids:
+            conn.execute("DELETE FROM ai_insights")
         conn.commit()
     finally:
         conn.close()
-    if get_hs() and not _demo_retained:
-        _demo_retained = True
-        for uid, comp, text in retain:
-            hs_retain_customer(uid, comp, text, context="seeded demo history")
-        for cat, issue, fix in DEMO_FIXES:
-            hs_retain_shared(f"[{cat}] Issue: {issue} | Fix: {fix}")
-    return len(DEMO_PEOPLE)
+    for uid in ids:
+        try:
+            hs_forget_customer(uid)
+        except Exception as e:
+            log.warning("Demo memory cleanup failed: %r", e)
 
 
-def _demo_off() -> int:
-    global _demo_retained
+def split_mismatched_identities():
+    """Accounts linked before email changes were synced may carry different emails: unlink them."""
     conn = get_db()
     try:
-        ids = _demo_wipe(conn)
+        rows = conn.execute("SELECT id, identity, LOWER(email) AS email FROM users WHERE role='customer' AND identity<>'' ORDER BY identity, id").fetchall()
+        first, moved = {}, {}
+        for r in rows:
+            if first.setdefault(r["identity"], r["email"]) != r["email"]:
+                key = (r["identity"], r["email"])
+                moved.setdefault(key, uuid.uuid4().hex)
+                conn.execute("UPDATE users SET identity=? WHERE id=?", (moved[key], r["id"]))
         conn.commit()
     finally:
         conn.close()
-    _demo_retained = False
-    if ids and get_hs():
-        def forget():
-            for uid in ids:
-                try:
-                    hs_forget_customer(uid)
-                except Exception as e:
-                    log.warning("demo memory cleanup failed for %s: %r", uid, e)
-        _HS_RETAIN_POOL.submit(forget)
-    return len(ids)
 
 
-
-
-class DemoReq(BaseModel):
-    on: bool
-
-
-@app.post("/api/admin/demo")
-def admin_demo_toggle(req: DemoReq, user: dict = Depends(require_role("admin"))):
-    """Demo ON loads 6 demo customers with history; OFF removes them again. Real accounts are never touched."""
-    try:
-        count = _demo_on() if req.on else _demo_off()
-    except Exception as e:
-        log.exception("Demo toggle failed")
-        raise HTTPException(500, f"Demo data failed: {type(e).__name__}: {str(e)[:200]}")
-    log_security_event("ADMIN_DEMO_MODE", user["username"], "admin", "", "", f"Demo data turned {'ON' if req.on else 'OFF'} ({count} demo customers)")
-    return {"ok": True, "demo_on": req.on, "customers": count}
+remove_demo_accounts()
+split_mismatched_identities()
 
 
 class SolutionReviewReq(BaseModel):
@@ -5370,3 +5315,84 @@ def admin_review_solution(solution_id: int, req: SolutionReviewReq, user: dict =
     if req.approve:
         hs_retain_shared(f"[{row['category']}] Issue: {row['issue']} | Fix: {row['fix']}")
     return {"ok": True, "status": new_status}
+
+# ===== Admin live monitor and exports =====
+def device_info(ua: str) -> dict:
+    """Best-effort reading of a User-Agent string. Browsers can hide or fake these details."""
+    ua = ua or ""
+
+    def first(pairs, default="Unknown"):
+        for pattern, name in pairs:
+            m = re.search(pattern, ua)
+            if m:
+                return f"{name} {m.group(1)}".strip() if m.groups() and m.group(1) else name
+        return default
+
+    browser = first([(r"Edg\w*/(\d+)", "Edge"), (r"OPR/(\d+)", "Opera"), (r"SamsungBrowser/(\d+)", "Samsung Internet"),
+                     (r"(?:Firefox|FxiOS)/(\d+)", "Firefox"), (r"(?:Chrome|CriOS)/(\d+)", "Chrome"),
+                     (r"Version/(\d+).*Safari", "Safari"), (r"(python|curl|Postman)", "Script")])
+    system = first([(r"Windows NT", "Windows"), (r"Android (\d+)", "Android"), (r"Android", "Android"),
+                    (r"(?:iPhone|iPad).*? OS (\d+)", "iOS"), (r"Mac OS X", "macOS"), (r"CrOS", "ChromeOS"), (r"Linux", "Linux")])
+    kind = "Tablet" if re.search(r"iPad|Tablet", ua) else "Phone" if re.search(r"Mobi|iPhone|Android", ua) else "Computer"
+    return {"device": kind, "os": system, "browser": browser}
+
+
+def monitor_rows(kind: str, limit: int) -> list:
+    sql = {
+        "sessions": "SELECT jti, user_id, username, role, ip_address, user_agent, created_at, last_seen, ended_at, revoked FROM sessions ORDER BY last_seen DESC LIMIT ?",
+        "security": "SELECT * FROM security_logs ORDER BY id DESC LIMIT ?",
+        "traffic": "SELECT * FROM traffic_logs ORDER BY id DESC LIMIT ?",
+    }[kind]
+    conn = get_db()
+    rows = [dict(r) for r in conn.execute(sql, (limit,)).fetchall()]
+    conn.close()
+    online = datetime.fromtimestamp(time.time() - 150).strftime("%Y-%m-%d %H:%M:%S")
+    expired = datetime.fromtimestamp(time.time() - 86400).strftime("%Y-%m-%d %H:%M:%S")
+    for r in rows:
+        r.update(device_info(r.get("user_agent", "")))
+        if kind == "sessions":
+            r["status"] = ("Ended" if r["revoked"] else "Expired" if r["created_at"] < expired
+                           else "Online" if r["last_seen"] >= online else "Idle")
+    return rows
+
+
+@app.get("/api/admin/monitor")
+def admin_monitor(user: dict = Depends(require_role("admin"))):
+    return {"sessions": monitor_rows("sessions", 200), "security": monitor_rows("security", 100),
+            "traffic": monitor_rows("traffic", 100), "server_time": datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
+
+
+@app.get("/api/admin/export/{kind}.{fmt}")
+def admin_export(kind: str, fmt: str, request: Request, user: dict = Depends(require_role("admin"))):
+    if kind not in ("sessions", "security", "traffic") or fmt not in ("csv", "xlsx"):
+        raise HTTPException(404, "Unknown export.")
+    rows = monitor_rows(kind, 50000)
+    for r in rows:
+        r.pop("jti", None)  # session ids stay on the server
+    cols = list(rows[0].keys()) if rows else ["no_data"]
+
+    def safe(v):  # stops spreadsheet programs from running text as a formula
+        if not isinstance(v, str):
+            return v
+        v = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", v)
+        return "'" + v if v.startswith(("=", "+", "-", "@", "\t", "\r")) else v
+
+    table = [cols] + [[safe(r.get(c)) for c in cols] for r in rows]
+    if fmt == "csv":
+        text = io.StringIO()
+        csv.writer(text).writerows(table)
+        body, media = text.getvalue().encode("utf-8-sig"), "text/csv"
+    else:
+        from openpyxl import Workbook
+        book = Workbook(write_only=True)
+        sheet = book.create_sheet(kind)
+        sheet.freeze_panes = "A2"
+        for line in table:
+            sheet.append(line)
+        out = io.BytesIO()
+        book.save(out)
+        body, media = out.getvalue(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    ip, ua = client_meta(request)
+    log_security_event("DATA_EXPORT", user["username"], user["role"], ip, ua, f"{kind}.{fmt}, {len(rows)} rows")
+    name = f"vambls-{kind}-{datetime.now():%Y%m%d-%H%M}.{fmt}"
+    return Response(body, media_type=media, headers={"Content-Disposition": f'attachment; filename="{name}"'})
