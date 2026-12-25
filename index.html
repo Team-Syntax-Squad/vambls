@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>VAMBLS — One Platform. Every Service. Intelligent Resolution.</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#111314" />
+  <link rel="apple-touch-icon" href="/app-icon/180.png" />
   <link rel="icon" href="/media/logo.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
@@ -6136,6 +6139,26 @@ document.addEventListener('focusout',function(){setTimeout(update,150)});
 /* keep the keyboard up when Send is tapped */
 document.addEventListener('pointerdown',function(e){if(e.target.closest&&e.target.closest('#aiSendBtn')&&document.body.classList.contains('kb'))e.preventDefault()});
 update();
+})();
+</script>
+<style id="pwa">
+#installApp{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:80;min-height:46px;padding:0 18px;border-radius:14px;border:1px solid #2dd4bf66;background:#0f766e;color:#fff;font:600 14px inherit;box-shadow:0 8px 20px #0007}
+body.has-tray #installApp{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+body.kb #installApp,body.has-tray:has(.ai-card) #installApp{display:none}
+</style>
+<script id="pwa-js">
+(function(){
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(function(){});
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return;
+var prompt=null,btn=document.createElement('button');btn.id='installApp';btn.type='button';btn.textContent='Install app';
+var ios=/iPhone|iPad/.test(navigator.userAgent);
+if(ios)document.body.appendChild(btn);
+addEventListener('beforeinstallprompt',function(e){e.preventDefault();prompt=e;document.body.appendChild(btn)});
+addEventListener('appinstalled',function(){btn.remove()});
+btn.onclick=async function(){
+ if(prompt){prompt.prompt();await prompt.userChoice;prompt=null;btn.remove()}
+ else{btn.textContent='Tap Share, then Add to Home Screen';setTimeout(function(){btn.remove()},6000)}
+};
 })();
 </script>
 </body>
