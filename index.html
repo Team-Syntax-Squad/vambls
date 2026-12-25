@@ -2786,6 +2786,9 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     // Each browser tab keeps its own session token, so an admin tab, a technician tab and a customer tab can be open together.
     const tok = sessionStorage.getItem('VAMBLS_token');
     if (tok) headers['Authorization'] = 'Bearer ' + tok;
+    // Which login/OTP step was on screen when an auth request started
+    const authStep = () => [...document.querySelectorAll('#authPage input')].filter(el => el.offsetParent).map(el => el.id).join();
+    const step = url.startsWith('/api/auth/') && !url.includes('logout') ? authStep() : null;
     let res;
     try {
       res = await fetch(url, { ...opts, headers });
@@ -2795,6 +2798,9 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     // A reply for a session that has since ended or been replaced must not touch the current one.
     if (tok && tok !== sessionStorage.getItem('VAMBLS_token')) {
       return new Response(JSON.stringify({ detail: 'Your session changed. Please try again.' }), { status: 409, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (step !== null && step !== authStep()) {
+      return new Response(JSON.stringify({ detail: 'That request was cancelled. Please try again.' }), { status: 409, headers: { 'Content-Type': 'application/json' } });
     }
     if (state.user && !sessionEnding) {
       if (res.status === 401) {
@@ -3232,7 +3238,8 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
   // D3, D4, D18: everything that belongs to the previous person is cleared, including in-flight work.
   function resetAllState() {
     if (liveSyncTimer) { clearInterval(liveSyncTimer); liveSyncTimer = null; }
-    customerRenderSeq++; techRenderSeq++;   // late replies from the old session are ignored
+    customerRenderSeq++; techRenderSeq++;
+    document.dispatchEvent(new Event('vambls-reset'));   // late replies from the old session are ignored
     if (state.statusChart) { try { state.statusChart.destroy(); } catch (e) { /* ignore */ } }
     ['svcOverlay', 'memOverlay', 'fbOverlay', 'clrOverlay', 'sheet'].forEach(id => document.getElementById(id)?.remove());
     state = freshState();
@@ -3555,6 +3562,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
   // Customer: parts approval controls for one complaint
   function partsActionsHtml(c) {
     const id = esc(c.id);
+    quoteSeen[c.id] = c.parts_needed || '';
     if (c.parts_approval === 'Approved') return `<span class="pill ok">Parts approved ✓</span><button class="btn" onclick="partsDecision('${id}', false, ${c.parts_cost ?? null})">Withdraw</button>`;
     if (c.parts_approval === 'Declined') return `<span class="pill bad">Parts declined</span><button class="btn btn-primary" onclick="partsDecision('${id}', true, ${c.parts_cost ?? null})">Approve now</button>`;
     return `<button class="btn btn-primary" onclick="partsDecision('${id}', true, ${c.parts_cost ?? null})">Approve${c.parts_cost != null ? ' ' + VC.inr(c.parts_cost) : ' replacement'}</button><button class="btn" onclick="partsDecision('${id}', false, ${c.parts_cost ?? null})">Decline</button>`;
@@ -4301,7 +4309,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
       renderConfirmArea();
       updateRequestNudge(true);
     } finally {
-      state.chatBusy = false;
+      myState.chatBusy = false;
       const b = document.getElementById('aiSendBtn');
       if (b) b.disabled = false;
       if (state === myState && state.user && document.getElementById('chatBox')) renderChatMessages();   // removes the typing dots
@@ -4602,7 +4610,13 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
   }
 
   // After the product is chosen the request form opens by itself.
-  function afterProductChosen() {
+  async function afterProductChosen() {
+    // The product is already saved: retry only the refresh, never the save
+    while (!currentAsset()) {
+      if (!confirm('Your product is saved, but the list did not load. Retry?')) return;
+      await refreshDash();
+      if (!state.user) return;
+    }
     state.productOpen = false;
     refreshAssetSelect();
     state.chatHistory.push({ role: 'assistant', content: `Got it, **${currentAssetLabel()}**. Now describe the problem(s) in the request form that just opened.` });
@@ -4726,11 +4740,12 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
   }
 
   const partsBusy = new Set();
+  const quoteSeen = {};   // parts list shown next to each approve button
   async function partsDecision(cid, approve, cost) {
     if (partsBusy.has(cid)) return;
     partsBusy.add(cid);
     try {
-      const r = await api('/api/customer/parts-decision', jsonOpts('POST', { complaint_id: cid, approve, expected_cost: cost }));
+      const r = await api('/api/customer/parts-decision', jsonOpts('POST', { complaint_id: cid, approve, expected_cost: cost, expected_parts: quoteSeen[cid] }));
       if (!state.user) return;
       if (!r.ok) toast(r.error);
       else toast(approve ? 'Parts approved. The technician can start the repair.' : 'Parts declined. The repair stays on hold.', 'ok');
@@ -5463,7 +5478,11 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
     const u = state.adminData?.users.find(x => x.id === uid);
     if (!u || !confirm(`Permanently delete customer @${u.username}?`)) return;
     const res = await apiFetch(`/api/admin/users/${uid}`, { method: 'DELETE' });
-    if (res.ok) renderAdminView('accounts');
+    if (res.ok) {
+      const d = await res.json().catch(() => ({}));
+      if (d.memory === 'pending') toast('Account removed. AI memory deletion is still pending and will be retried when the server restarts.');
+      renderAdminView('accounts');
+    }
     else toast(errMsg(await res.json().catch(() => ({})), res, 'Could not delete the account.'));
   }
 
@@ -5686,6 +5705,7 @@ img[data-logo],img[src*="/media/logo.jpg"]{border-radius:22%!important;object-fi
   document.getElementById('dashPage').appendChild(root);
   const fab = root.querySelector('.tai-fab'), panel = root.querySelector('.tai'), msgs = root.querySelector('#taiMsgs'), input = root.querySelector('#taiInput');
   const hist = []; let busy = false;
+  document.addEventListener('vambls-reset', () => { hist.length = 0; msgs.innerHTML = ''; input.value = ''; busy = false; });
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   // Small, safe markdown: everything is escaped first, then **bold**, `code`, headings, bullet/numbered lists and ``` fenced notes (with a Copy button).
   const inline = t => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[\s(])\*([^*\s][^*]*)\*(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>');
@@ -6012,6 +6032,67 @@ function add(){
 new MutationObserver(add).observe(main,{childList:true,subtree:true});add();
 })();
 </script>
+<style id="xmas">
+html body #dashPage #sidebar .nav-item.active .ni,html body #tray button.active svg{color:#f2c14e}
+html body #dashPage #sidebar .nav-item.active::before{background:#f2c14e}
+#xsnow{position:fixed;inset:0;z-index:94;pointer-events:none;overflow:hidden}
+#xsnow i{position:absolute;top:-10px;border-radius:50%;background:#fff;opacity:.6;animation:xfall linear infinite}
+@keyframes xfall{to{transform:translate3d(30px,105vh,0)}}
+#xmsg{position:fixed;left:12px;right:12px;top:22px;max-width:420px;margin:auto;z-index:96;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 8px 8px 16px;border-radius:16px;background:#14452f;color:#fff;border:1px solid #f2c14e80;font-size:14px}
+#xmsg button{min-width:44px;min-height:40px;border:0;border-radius:10px;background:#ffffff1f;color:#fff}
+@media(prefers-reduced-motion:reduce){#xsnow{display:none}}
+</style>
+<div id="xsnow" aria-hidden="true"></div>
+<script>
+(function(){var s=document.getElementById('xsnow');for(var n=0;n<28;n++){var f=document.createElement('i'),d=3+Math.random()*4;f.style.cssText='left:'+Math.random()*100+'%;width:'+d+'px;height:'+d+'px;animation-duration:'+(8+Math.random()*10)+'s;animation-delay:-'+Math.random()*18+'s';s.appendChild(f)}})();
+</script>
+<style id="xdeco">
+#xcard{position:fixed;inset:0;z-index:97;display:grid;place-items:center;padding:16px;background:#000a}
+#xcard .c{width:min(440px,100%);max-height:90dvh;overflow:auto;border-radius:20px;background:#fbf6ea;color:#1c2b22;border:6px solid #14452f;outline:2px solid #f2c14e;outline-offset:-12px;text-align:center}
+#xcard svg{display:block;width:100%;background:#102a43}
+#xcard h2{margin:16px 24px 4px;font:600 30px/1.2 Georgia,serif;color:#9d1c28}
+#xcard p{margin:0 24px 16px;font-size:14px;line-height:1.5;color:#3d4a42}
+#xcard button{margin:0 0 24px;min-height:48px;padding:0 24px;border:0;border-radius:12px;background:#b4232f;color:#fff;font:600 15px inherit}
+#xband{position:relative;height:124px;flex:none;margin:0 0 16px;overflow:hidden;border-radius:16px;background:#102a43;border:1px solid #ffffff1f}
+#xband>svg{position:absolute;bottom:0}
+#xband .scene{right:0;width:210px;height:124px}
+#xband .words{position:absolute;left:16px;top:20px;max-width:calc(100% - 210px);color:#fff;font:600 19px/1.25 Georgia,serif}
+#xband .ride{left:-190px;width:180px;height:82px;animation:xride 9s linear 1 forwards}
+#xband button{position:absolute;left:16px;bottom:12px;z-index:2;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #f2c14e80;background:#14452f;color:#fff;font-size:12px}
+@keyframes xride{to{left:100%}}
+@media(max-width:600px){#xband .scene{width:150px}#xband .words{max-width:calc(100% - 150px);font-size:15px;left:12px}}
+@media(prefers-reduced-motion:reduce){#xband .ride{animation:none;left:40%}#xband button{display:none}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="xtree" viewBox="0 0 100 140"><path fill="#6b4226" d="M43 118h14v20H43z"/><path fill="#1f6b45" d="M50 12l26 36H62l24 34H68l26 38H6l26-38H14l24-34H24z"/><path fill="none" stroke="#f2c14e" stroke-width="3" d="M34 46q18 10 32 0M26 78q24 14 48 0M17 110q33 16 66 0"/><g fill="#e5484d"><circle cx="43" cy="36" r="5"/><circle cx="62" cy="66" r="5"/><circle cx="35" cy="91" r="5"/><circle cx="68" cy="107" r="5"/></g><path fill="#f2c14e" d="M50 0l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z"/></symbol>
+<symbol id="xhead" viewBox="0 0 60 70"><circle cx="30" cy="34" r="17" fill="#f1c6a5"/><path fill="#c9252f" d="M11 27Q22-6 52 12l4 18-12-10-30 8z"/><rect x="10" y="22" width="40" height="9" rx="4" fill="#fff"/><circle cx="55" cy="31" r="6" fill="#fff"/><path fill="#fff" d="M13 40q8 6 17 0 9 6 17 0 2 25-17 29-19-4-17-29z"/><circle cx="23" cy="36" r="2" fill="#222"/><circle cx="37" cy="36" r="2" fill="#222"/><circle cx="30" cy="41" r="4" fill="#e58b7b"/></symbol>
+<symbol id="xsanta" viewBox="0 0 100 130"><path fill="#222" d="M28 112h18v14H24zM54 112h18l4 14H54z"/><path fill="#c9252f" d="M24 60q26-18 52 0l6 56H18z"/><path stroke="#c9252f" stroke-width="13" stroke-linecap="round" d="M28 68L10 90M72 66l18-24"/><circle cx="9" cy="93" r="7" fill="#1f6b45"/><circle cx="92" cy="39" r="7" fill="#1f6b45"/><path stroke="#fff" stroke-width="6" d="M50 66v48M19 114h62"/><path stroke="#222" stroke-width="9" d="M22 92h56"/><rect x="43" y="86" width="14" height="12" fill="#f2c14e"/><use href="#xhead" x="20" y="2" width="60" height="70"/></symbol>
+<symbol id="xgift" viewBox="0 0 40 40"><path fill="currentColor" d="M4 14h32v26H4z"/><path fill="#f2c14e" d="M17 14h6v26h-6zM2 12h36v6H2zM20 12Q8 0 10 10zM20 12Q32 0 30 10z"/></symbol>
+<symbol id="xscoot" viewBox="0 0 180 90"><use href="#xgift" x="8" y="26" width="30" height="30" style="color:#1f8a5b"/><path fill="#c9252f" d="M24 68q0-18 22-18h28l12 18h34l18-34 10 3-16 39H40z"/><path stroke="#c9d1d9" stroke-width="5" fill="none" d="M138 36l-12-6"/><path stroke="#c9252f" stroke-width="16" stroke-linecap="round" d="M70 48l8-16M82 34l40 0"/><use href="#xhead" x="54" y="-4" width="40" height="46"/><g fill="#222" stroke="#c9d1d9" stroke-width="5"><circle cx="46" cy="74" r="13"/><circle cx="138" cy="74" r="13"/></g></symbol>
+<symbol id="xsleigh" viewBox="0 0 180 82"><use href="#xhead" x="22" y="2" width="36" height="42"/><path fill="#c9252f" d="M8 30q6 16 22 12h40q0 24-24 24H30Q8 62 8 30z"/><path stroke="#f2c14e" stroke-width="4" fill="none" d="M10 74h62q14 0 12-14M28 66v8M54 66v8M70 46l50 2"/><g fill="#a86f3f"><ellipse cx="128" cy="48" rx="24" ry="13"/><path d="M142 46l8-24 18 4-2 10-10 0-4 16z"/></g><path stroke="#a86f3f" stroke-width="5" d="M112 56l-6 18M122 58v18M138 58l6 16M148 54l14 14"/><path stroke="#f2c14e" stroke-width="3" fill="none" d="M154 22l-6-16M150 12l-8-2M158 22l8-16M163 12l9 0"/><circle cx="168" cy="30" r="4" fill="#e5484d"/></symbol>
+</svg>
+<script>
+(function(){
+var use=function(id,x,y,w,h,c){return '<use href="#'+id+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"'+(c?' style="color:'+c+'"':'')+'/>'};
+var seen=false;try{seen=sessionStorage.getItem('xcard')}catch(e){}
+if(!seen){
+ var c=document.createElement('div');c.id='xcard';c.setAttribute('role','dialog');c.setAttribute('aria-modal','true');c.setAttribute('aria-labelledby','xh');
+ var dots='';for(var i=0;i<30;i++)dots+='<circle cx="'+(i*67%400)+'" cy="'+(i*41%170+6)+'" r="'+(1+i%3*.7)+'" fill="#fff" opacity=".8"/>';
+ c.innerHTML='<div class="c"><svg viewBox="0 0 400 230" aria-hidden="true">'+dots+'<circle cx="340" cy="44" r="22" fill="#ffe9a8"/>'+use('xsleigh',105,12,170,78)+'<path fill="#eef4f8" d="M0 190q100-34 200-6t200-10v56H0z"/>'+use('xtree',8,62,100,140)+use('xtree',308,86,82,116)+use('xsanta',150,82,100,130)+use('xgift',105,170,38,38,'#c9252f')+use('xgift',255,176,32,32,'#1f6b45')+'</svg><h2 id="xh">Merry Christmas</h2><p>Warm wishes from all of us at VAMBLS. Enjoy the holidays, and we’re here if something needs fixing.</p><button type="button">Continue to VAMBLS</button></div>';
+ document.body.appendChild(c);var btn=c.querySelector('button');btn.focus();
+ var shut=function(){c.remove();try{sessionStorage.setItem('xcard','1')}catch(e){}};
+ btn.onclick=shut;c.onclick=function(e){if(e.target===c)shut()};
+ c.onkeydown=function(e){if(e.key==='Escape')shut();if(e.key==='Tab'){e.preventDefault();btn.focus()}};
+}
+var main=document.getElementById('mainContent');if(!main)return;
+var band=document.createElement('div');band.id='xband';
+band.innerHTML='<div class="words">Happy holidays from VAMBLS</div><svg class="scene" viewBox="0 0 210 124" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><path fill="#eef4f8" d="M0 124q60-30 130-14t80-6v20z"/>'+use('xtree',130,4,80,112)+use('xsanta',60,20,76,99)+use('xgift',36,94,26,26,'#c9252f')+'</svg><button type="button">Send Santa by</button>';
+main.parentNode.insertBefore(band,main);
+var n=0;
+function ride(){var old=band.querySelector('.ride');if(old)old.remove();var id=n++%2?'xsleigh':'xscoot';band.insertAdjacentHTML('beforeend','<svg class="ride" viewBox="0 0 180 90" aria-hidden="true">'+use(id,0,0,180,id==='xscoot'?90:82)+'</svg>')}
+band.querySelector('button').onclick=ride;ride();
+})();
+</script>
 <style id="chat-focus">
 @media(max-width:900px){
  html body.has-tray #dashPage #mainContent .card.ai-card{position:fixed!important;left:0;right:0;top:0;bottom:calc(84px + env(safe-area-inset-bottom,0px));height:auto!important;max-height:none!important;z-index:50;margin:0!important;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px!important;border-radius:0;background:#141618!important;display:flex;flex-direction:column;gap:8px;overflow-y:auto;transform:none!important;animation:none!important}
@@ -6111,6 +6192,26 @@ function add(){
 new MutationObserver(add).observe(main,{childList:true,subtree:true});add();
 })();
 </script>
+<style id="xgarland">
+#xg{position:absolute;top:0;left:0;width:100%;height:58px;z-index:40;pointer-events:none}
+#landingPage .vnav.show{background:rgba(17,19,20,.97)!important}
+.xorn{position:absolute;top:0;width:110px;height:250px;z-index:2;pointer-events:none}
+.xground{position:absolute;left:0;right:0;bottom:0;height:120px;z-index:1;pointer-events:none}
+.xground svg{position:absolute;bottom:0}
+@media(max-width:900px){.xorn{display:none}.xground{height:64px;opacity:.8}.xground svg{transform:scale(.55);transform-origin:bottom}.xground .l{transform-origin:bottom left}.xground .r{transform-origin:bottom right}}
+</style>
+<script id="xgarland-js">
+(function(){
+var land=document.getElementById('landingPage');if(!land)return;
+var bulb=function(x,y,c){return '<g transform="translate('+x+' '+y+')"><rect x="-3" y="0" width="6" height="6" rx="1" fill="#8d99a0"/><path fill="'+c+'" d="M0 5C8 8 8 18 0 24C-8 18-8 8 0 5Z"/><path stroke="#fff" stroke-opacity=".6" stroke-width="1.5" fill="none" d="M-3 11q0 5 2 7"/></g>'};
+var needles='';for(var x=0;x<=192;x+=8){var y=4+Math.sin(Math.PI*x/192)*16;needles+='<path d="M'+x+' '+y+'l-7 9M'+x+' '+y+'l7 10M'+x+' '+y+'l-8-4M'+x+' '+y+'l9-3"/>'}
+land.insertAdjacentHTML('afterbegin','<svg id="xg" aria-hidden="true"><defs><pattern id="xp" width="192" height="58" patternUnits="userSpaceOnUse"><g stroke="#2f7d5b" stroke-width="2.5" stroke-linecap="round">'+needles+'</g><path d="M0 4Q96 36 192 4" fill="none" stroke="#1f5c42" stroke-width="5"/>'+bulb(36,14,'#d9545b')+bulb(72,19,'#e8b95a')+bulb(120,19,'#2dd4bf')+bulb(156,14,'#e9edef')+'<circle cx="96" cy="22" r="7" fill="#d9545b"/><path fill="#d9545b" d="M94 20L2 0z"/></pattern></defs><rect width="100%" height="58" fill="url(#xp)"/></svg>');
+var hero=land.querySelector('.vs');if(!hero)return;
+var orn=function(side){return '<svg class="xorn" style="'+side+':2%" viewBox="0 0 110 250" aria-hidden="true"><path stroke="#c9a45c" stroke-width="1.5" d="M30 0V150M78 0V92"/><g fill="#c9a45c"><rect x="23" y="146" width="14" height="10" rx="2"/><rect x="72" y="88" width="12" height="9" rx="2"/></g><circle cx="30" cy="182" r="28" fill="#a93a44"/><path stroke="#f3d99b" stroke-width="3" fill="none" d="M3 180q27 14 54 0"/><circle cx="78" cy="117" r="21" fill="#0f766e"/><path stroke="#f3d99b" stroke-width="2" fill="none" d="M58 115l10 8 10-8 10 8 10-8"/><g fill="#fff" opacity=".45"><circle cx="20" cy="171" r="5"/><circle cx="70" cy="108" r="4"/></g></svg>'};
+var u=function(id,x,y,w,h,c){return '<use href="#'+id+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"'+(c?' style="color:'+c+'"':'')+'/>'};
+hero.insertAdjacentHTML('beforeend',orn('left')+orn('right')+'<div class="xground" aria-hidden="true"><svg class="l" style="left:0" width="230" height="120" viewBox="0 0 230 120">'+u('xtree',10,4,80,112)+u('xtree',72,42,54,76)+u('xgift',130,86,30,30,'#a93a44')+u('xgift',164,94,22,22,'#0f766e')+'</svg><svg class="r" style="right:0" width="230" height="120" viewBox="0 0 230 120">'+u('xtree',140,4,80,112)+u('xsanta',70,18,78,101)+u('xgift',40,90,26,26,'#a93a44')+'</svg></div>');
+})();
+</script>
 <style id="vline-move">@media(prefers-reduced-motion:no-preference){html body .vs .vline i{animation:vrun 4s ease-in-out infinite alternate!important}}</style>
 <style id="chat-kb">
 @media(max-width:900px){
@@ -6181,6 +6282,20 @@ main.onclick=async function(){
  else{text.textContent='Tap Share, then Add to Home Screen';expand(true)}
 };
 })();
+</script>
+<script>
+// Keep keyboard focus inside the open popup; Escape uses its close button.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Tab' && e.key !== 'Escape') return;
+  const box = ['clrOverlay', 'fbOverlay', 'memOverlay', 'svcOverlay', 'sheet'].map(id => document.getElementById(id)).find(el => el && el.getClientRects().length);
+  if (!box) return;
+  if (e.key === 'Escape') { const x = box.querySelector('[aria-label*="lose"]'); if (x && !e.defaultPrevented) x.click(); return; }
+  const f = [...box.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(el => !el.disabled && el.getClientRects().length);
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (!box.contains(document.activeElement) || (!e.shiftKey && document.activeElement === last)) { e.preventDefault(); first.focus(); }
+  else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+});
 </script>
 </body>
 </html>
