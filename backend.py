@@ -9,6 +9,7 @@ import logging
 import math
 import os
 import re
+import threading
 import secrets
 import smtplib
 import sqlite3
@@ -1265,11 +1266,36 @@ def hs_recall_solutions(category: str, query: str) -> list[str]:
     return _recall(("s", q.lower()), SOLUTIONS_BANK, q, 3)
 
 
+def _done_memory_deletion(user_id):
+    conn = get_db()
+    try:
+        conn.execute("DELETE FROM pending_memory_deletions WHERE user_id=?", (user_id,))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def retry_memory_deletions():
+    conn = get_db()
+    try:
+        pending = conn.execute("SELECT user_id, bank FROM pending_memory_deletions").fetchall()
+    except Exception:
+        pending = []   # table is created by the first deletion
+    finally:
+        conn.close()
+    for p in pending:
+        try:
+            hs_forget_customer(p["user_id"], extra_banks=[p["bank"]])
+            _done_memory_deletion(p["user_id"])
+        except Exception as e:
+            print(f"memory deletion still pending for user {p['user_id']}: {type(e).__name__}")
+
+
 def hs_forget_customer(customer_id: int, extra_banks=()):
     """B6 hook: delete every memory bank of a customer. Raises if any deletion fails so the admin log shows it."""
     hs = get_hs()
     if not hs:
-        return
+        raise RuntimeError("memory service unavailable; deletion still pending")
     conn = get_db()
     try:
         company_ids = [r["id"] for r in conn.execute("SELECT id FROM companies").fetchall()]
@@ -2638,6 +2664,8 @@ def login(response: Response, req: LoginReq, request: Request):
     linked = False
     if not row and req.role == "customer":
         # One login for every service: valid credentials from another portal create this portal's own (empty) account.
+        # lock this person's rows so a password reset cannot slip between copy and commit
+        conn.execute("UPDATE users SET password_hash=password_hash WHERE email=? OR phone=? OR username=?", (ident_norm,) * 3)
         row = link_portal_account(conn, ident_norm, req.password, login_company)
         linked = row is not None
     if row:
@@ -2686,6 +2714,14 @@ def login(response: Response, req: LoginReq, request: Request):
 
     if ":" not in row["password_hash"]:  # A26: upgrade a legacy hash after a successful login
         conn.execute("UPDATE users SET password_hash=? WHERE id=?", (hash_password(req.password), row["id"]))
+
+    # write lock is held: reject if the credential changed since it was checked
+    fresh = conn.execute("SELECT password_hash FROM users WHERE id=?", (row["id"],)).fetchone()
+    expected = row["password_hash"]
+    if not fresh or (":" in expected and fresh["password_hash"] != expected):
+        conn.rollback()
+        conn.close()
+        raise HTTPException(401, "Your password just changed. Please sign in again.")
 
     jti = uuid.uuid4().hex
     conn.execute(
@@ -2847,6 +2883,8 @@ def sync_version(user: dict = Depends(require_role("customer", "technician"))):
             "(SELECT COALESCE(MAX(h.id), 0) FROM status_history h JOIN service_requests r ON r.id=h.request_id WHERE r.customer_id=?), "
             "(SELECT COALESCE(MAX(updated_at), '') FROM complaints WHERE customer_id=?), "
             "(SELECT COUNT(*) FROM assets WHERE customer_id=?)", (uid,) * 6).fetchone()
+        assets = conn.execute("SELECT * FROM assets WHERE customer_id=? ORDER BY id", (uid,)).fetchall()
+        row = tuple(row) + (hashlib.sha256(repr([dict(a) for a in assets]).encode()).hexdigest()[:16],)
     else:
         row = conn.execute(
             "SELECT (SELECT COALESCE(MAX(updated_at), '') FROM service_requests), (SELECT COUNT(*) FROM service_requests), "
@@ -3286,6 +3324,7 @@ def ai_chat(req: ChatReq, user: dict = Depends(require_role("customer"))):
     own_memories = hs_recall_customer(uid, company["id"], message) if use_mem else []
     shared_hints = hs_recall_solutions(company["category"], message) if use_mem else []  # prompt only, never returned to the browser (C1)
     if not use_mem:
+        hist_rows = []
         db_history = []   # memory OFF: no past history either, so the before/after difference is visible
 
     def data_block(name: str, items) -> str:
@@ -3412,8 +3451,8 @@ RULES:
     now = _now_str()
     conn = get_db()
     try:
-        conn.execute("INSERT INTO chat_messages (customer_id, company_id, role, content, created_at) VALUES (?, ?, 'user', ?, ?)", (uid, company["id"], message, now))
-        conn.execute("INSERT INTO chat_messages (customer_id, company_id, role, content, created_at) VALUES (?, ?, 'assistant', ?, ?)", (uid, company["id"], reply, now))
+        conn.execute("INSERT INTO chat_messages (customer_id, company_id, role, content, created_at) SELECT ?, ?, 'user', ?, ? WHERE EXISTS (SELECT 1 FROM users WHERE id=?)", (uid, company["id"], message, now, uid))
+        conn.execute("INSERT INTO chat_messages (customer_id, company_id, role, content, created_at) SELECT ?, ?, 'assistant', ?, ? WHERE EXISTS (SELECT 1 FROM users WHERE id=?)", (uid, company["id"], reply, now, uid))
         conn.commit()
     finally:
         conn.close()
@@ -3992,7 +4031,7 @@ def tech_update(req: TechUpdateReq, user: dict = Depends(require_role("technicia
             if req.status == "Could Not Fix":
                 if not (diagnosis or work):
                     raise HTTPException(400, "Enter a diagnosis or the reason this could not be fixed.")
-                if approval != "Approved":
+                if approval != "Approved" and not (parts and approval in ("Pending", "Declined")):
                     approval = ""
             if req.status in ("Verification Pending", "Could Not Fix"):
                 if in_final is not None:
@@ -4010,8 +4049,11 @@ def tech_update(req: TechUpdateReq, user: dict = Depends(require_role("technicia
             else:
                 final_amount = None                                    # work is still going on, so no final charge yet
         cur = conn.execute(
-            "UPDATE complaints SET status=?, diagnosis=?, work_performed=?, parts_needed=?, parts_approval=?, price_id=?, service_name=?, est_amount=?, parts_cost=?, final_amount=?, updated_at=? WHERE id=? AND status=?",
-            (req.status, diagnosis, work, parts, approval, price_id, service_name, est, parts_cost, final_amount, now, req.complaint_id, comp["status"]),
+            "UPDATE complaints SET status=?, diagnosis=?, work_performed=?, parts_needed=?, parts_approval=?, price_id=?, service_name=?, est_amount=?, parts_cost=?, final_amount=?, updated_at=? WHERE id=? AND status=? AND COALESCE(parts_approval,'')=? AND COALESCE(parts_cost,-1)=? AND COALESCE(parts_needed,'')=? "
+            "AND EXISTS (SELECT 1 FROM service_requests WHERE id=? AND COALESCE(assigned_to,0)=? AND COALESCE(auto_approve_parts,0)=?)",
+            (req.status, diagnosis, work, parts, approval, price_id, service_name, est, parts_cost, final_amount, now, req.complaint_id, comp["status"],
+             comp["parts_approval"] or "", -1 if comp["parts_cost"] is None else comp["parts_cost"], old_parts,
+             request_row["id"], request_row["assigned_to"] or 0, request_row["auto_approve_parts"] or 0),
         )
         if cur.rowcount != 1:
             conn.rollback()
@@ -4457,7 +4499,9 @@ def tech_assign(req: TechAssignReq, user: dict = Depends(require_role("technicia
         if req.assign:
             if owner and owner != user["id"]:
                 raise HTTPException(409, "This request is already assigned to another technician.")
-            conn.execute("UPDATE service_requests SET assigned_to=? WHERE id=?", (user["id"], req.request_id))
+            cur = conn.execute("UPDATE service_requests SET assigned_to=? WHERE id=? AND COALESCE(assigned_to,0) IN (0,?)", (user["id"], req.request_id, user["id"]))
+            if cur.rowcount != 1:
+                raise HTTPException(409, "This request is already assigned to another technician.")
         else:
             if owner and owner != user["id"]:
                 raise HTTPException(403, "Only the assigned technician can release this request.")
@@ -4840,8 +4884,7 @@ def suspend_user(target_id: int, req: SuspendReq, request: Request, user: dict =
 def admin_change_username(target_id: int, req: UsernameChangeReq, request: Request, user: dict = Depends(require_role("admin"))):
     ip, ua = client_meta(request)
     new_uname = req.username.strip().lower()
-    if not re.match(r"^[a-z0-9_]{3,24}$", new_uname):
-        raise HTTPException(400, "Username must be 3-24 chars (letters, numbers, underscore).")
+    new_uname = validate_username(new_uname)
     conn = get_db()
     target = conn.execute("SELECT id, username, role FROM users WHERE id=?", (target_id,)).fetchone()
     if not target:
@@ -4868,12 +4911,10 @@ def admin_change_username(target_id: int, req: UsernameChangeReq, request: Reque
 def admin_create_user(req: AdminCreateUserReq, request: Request, user: dict = Depends(require_role("admin"))):
     ip, ua = client_meta(request)
     username = req.username.strip().lower()
-    if not re.match(r"^[a-z0-9_]{3,24}$", username):
-        raise HTTPException(400, "Username must be 3-24 chars (letters, numbers, underscore).")
+    username = validate_username(username)
     if len(req.name.strip()) < 2:
         raise HTTPException(400, "Full Name is required.")
-    if len(req.password) < 8:
-        raise HTTPException(400, "Password must be at least 8 characters.")
+    validate_new_password(req.password)
     email = validate_email(req.email) if req.email.strip() else None
     phone = normalize_phone(req.phone) if req.phone.strip() else None
     if not email:
@@ -4923,8 +4964,8 @@ def admin_update_user(target_id: int, req: AdminUpdateUserReq, request: Request,
                 data[field] = check(data[field]) if data[field] else None
                 if data[field] != target[field]:
                     data[f"{field}_verified"] = int(bool(data[field]))
-        if not data.get("email", target["email"]) and not data.get("phone", target["phone"]):
-            raise HTTPException(400, "Provide Email or Phone.")
+        if not data.get("email", target["email"]):
+            raise HTTPException(400, "A verified email address is required for every account.")
         if staff_identity_taken(conn, None,
                                 data.get("email") if data.get("email") != target["email"] else None,
                                 data.get("phone") if data.get("phone") != target["phone"] else None):
@@ -4978,6 +5019,9 @@ def admin_delete_user(target_id: int, request: Request, user: dict = Depends(req
         conn.execute("DELETE FROM notifications WHERE user_id=?", (target_id,))
         conn.execute("DELETE FROM idempotency_keys WHERE customer_id=?", (target_id,))
         conn.execute("DELETE FROM otp_codes WHERE user_id=?", (target_id,))
+        conn.execute("CREATE TABLE IF NOT EXISTS pending_memory_deletions (user_id INTEGER PRIMARY KEY, bank TEXT)")
+        conn.execute("DELETE FROM pending_memory_deletions WHERE user_id=?", (target_id,))
+        conn.execute("INSERT INTO pending_memory_deletions VALUES (?, ?)", (target_id, target["hs_bank"] or ""))
         conn.execute("DELETE FROM users WHERE id=?", (target_id,))
         conn.commit()
     finally:
@@ -4990,6 +5034,7 @@ def admin_delete_user(target_id: int, request: Request, user: dict = Depends(req
         try:
             forget(target_id, extra_banks=[target["hs_bank"]] if target["hs_bank"] else [])
             memory = "cleared"
+            _done_memory_deletion(target_id)
         except Exception as e:
             memory = f"failed ({type(e).__name__})"
     log_security_event("ADMIN_DELETED_USER", target["username"], "customer", ip, ua, f"Deleted by {user['username']}; data removed; memory bank: {memory}")
@@ -5005,8 +5050,8 @@ def log_ai_event(customer_id, company_id, category, memory_on, memories_used, hi
         conn = get_db()
         try:
             conn.execute(
-                "INSERT INTO ai_events (customer_id, company_id, category, memory_on, memories_used, hints_used, message, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (customer_id, company_id or "", category or "", 1 if memory_on else 0, int(memories_used), int(hints_used), safe_line(message, 200), _now_str()),
+                "INSERT INTO ai_events (customer_id, company_id, category, memory_on, memories_used, hints_used, message, created_at) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM users WHERE id=?)",
+                (customer_id, company_id or "", category or "", 1 if memory_on else 0, int(memories_used), int(hints_used), safe_line(message, 200), _now_str(), customer_id),
             )
             conn.commit()
         finally:
@@ -5473,3 +5518,8 @@ self.addEventListener('fetch', e => {
 @app.get("/sw.js")
 def service_worker():
     return Response(SERVICE_WORKER, media_type="application/javascript", headers={"Cache-Control": "no-cache"})
+
+
+@app.on_event("startup")
+def _retry_memory_deletions_on_startup():
+    threading.Thread(target=retry_memory_deletions, daemon=True).start()
